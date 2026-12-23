@@ -426,17 +426,17 @@ HERO.e=(()=>{
   const pool=[],rgb=s=>(s.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>v/255);
   function glPen(){const old=pool.pop();if(old)return old;
     const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
-    let P,uR,uC,uV,vw=[1,0,0],V=new Float32Array(1<<17),n=0,runs=[],k=1,ex=0,ey=0,last=null;
-    const init=()=>{const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec2 r;uniform vec3 v;void main(){vec2 q=v.yz+(p-v.yz)*v.x;gl_Position=vec4(q.x*2./r.x-1.,1.-q.y*2./r.y,0.,1.);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'));gl.bindAttribLocation(P,0,'p');gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('gl');gl.useProgram(P);uR=gl.getUniformLocation(P,'r');uC=gl.getUniformLocation(P,'c');uV=gl.getUniformLocation(P,'v');gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)};
+    let P,uR,uC,V=new Float32Array(1<<17),n=0,runs=[],k=1,ex=0,ey=0,last=null;
+    const init=()=>{const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec2 r;void main(){gl_Position=vec4(p.x*2./r.x-1.,1.-p.y*2./r.y,0.,1.);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'));gl.bindAttribLocation(P,0,'p');gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('gl');gl.useProgram(P);uR=gl.getUniformLocation(P,'r');uC=gl.getUniformLocation(P,'c');gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)};
     try{init()}catch(e){return null}
-    const pen={cv,gl:true,lost:null,begin(){n=0;runs=[]},view(...a){vw=a},at(s,x,y){k=s;ex=x;ey=y},ink(c){runs.push([c,n>>1,0])},
+    const pen={cv,gl:true,lost:null,begin(){n=0;runs=[]},at(s,x,y){k=s;ex=x;ey=y},ink(c){runs.push([c,n>>1,0])},
       // 一条带子接着一条，中间用重复的点断开
       open(x,y){if(n+8>V.length){const v=new Float32Array(V.length*2);v.set(V);V=v}if(n>>1>runs[runs.length-1][1]){V[n]=V[n-2];V[n+1]=V[n-1];V[n+2]=x*k+ex;V[n+3]=y*k+ey;n+=4}},
       two(a,b,c,d){if(n+8>V.length){const v=new Float32Array(V.length*2);v.set(V);V=v}V[n++]=a*k+ex;V[n++]=b*k+ey;V[n++]=c*k+ex;V[n++]=d*k+ey},
       rib(c,L,Q){this.ink(c);this.open(L[0],L[1]);for(let i=0;i<L.length;i+=2)this.two(L[i],L[i+1],Q[i],Q[i+1])},
-      end(){if(gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!n)return;gl.uniform2f(uR,cv.width,cv.height);gl.uniform3fv(uV,vw);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,n),gl.DYNAMIC_DRAW);runs.forEach(([c,a],i)=>{const b=i+1<runs.length?runs[i+1][1]:n>>1;if(b-a<3)return;gl.uniform3fv(uC,rgb(c));gl.drawArrays(gl.TRIANGLE_STRIP,a,b-a)})}};
+      end(){if(gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!n)return;gl.uniform2f(uR,cv.width,cv.height);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,n),gl.DYNAMIC_DRAW);runs.forEach(([c,a],i)=>{const b=i+1<runs.length?runs[i+1][1]:n>>1;if(b-a<3)return;gl.uniform3fv(uC,rgb(c));gl.drawArrays(gl.TRIANGLE_STRIP,a,b-a)})}};
     cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{init();pen.lost?.()});return pen}
-  const flatPen=()=>{const cv=document.createElement('canvas'),g=cv.getContext('2d');let m=1,a=0,b=0;return{cv,view(...v){[m,a,b]=v},begin(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)},at(s,x,y){g.setTransform(s*m,0,0,s*m,a+(x-a)*m,b+(y-b)*m)},g,
+  const flatPen=()=>{const cv=document.createElement('canvas'),g=cv.getContext('2d');return{cv,begin(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)},at(s,x,y){g.setTransform(s,0,0,s,x,y)},g,
     rib(c,L,Q){g.fillStyle=c;g.beginPath();for(let i=0;i<L.length;i+=2)g.lineTo(L[i],L[i+1]);for(let i=Q.length-2;i>=0;i-=2)g.lineTo(Q[i],Q[i+1]);g.fill()},end(){}}};
 
   // 画一帧。k 是月相，spin 是手指拖出来的转角（弧度）
@@ -448,8 +448,8 @@ HERO.e=(()=>{
     if(still?.F!=F){const n=F.length/FN,a=new Float32Array(n),b=new Float32Array(n);for(let i=0,o=0;i<n;i++,o+=FN){const x=F[o],y=F[o+1];a[i]=vn(x*.5,y*.5+20)-.5;b[i]=vn(x*.022+3,y*.05+7)*40+vn(x*.11,y*.4)*14}still={F,a,b}}const sa=still.a,sb=still.b;
     // 滑了多远：u 是滑动量，S 是地平线放大几倍，q 是镜头贴得多近，ph 是滚过的角度。光不随滑动变：明暗面积只由阅读进度 k 定，读多少亮多少
     const u=c.t||0,[S,cy]=grow(c,u),q=NEAR*sm(0,320,u),ph=ROLL*u,cp=cos(ph),sp=sin(ph),qm=sqrt(1-q*q),k=k0;
-    const z=W/VW,yt=TOP+(u-ty)/z-80,[INK,MID,PAP]=ink,L=sun(k),[wa,wb,px,py,fx,fy]=buf,cs=cos(spin),sn=sin(spin),T=spin?tones():null,full=sm(5.6,8,k),noon=sm(6.2,8,k),day=sm(.6,2.6,k);
-    Pn.view(c.m||1,D*z*CX,D*(ty+(c.fy-TOP)*z));Pn.begin();const g=Pn.g;
+    const z=W/VW,yt=TOP+(u-ty)/z-40,[INK,MID,PAP]=ink,L=sun(k),[wa,wb,px,py,fx,fy]=buf,cs=cos(spin),sn=sin(spin),T=spin?tones():null,full=sm(5.6,8,k),noon=sm(6.2,8,k),day=sm(.6,2.6,k);
+    Pn.begin();const g=Pn.g;
     const gk=[k,W,H,ty,D,ink].join(),same=c.gk==gk;c.gk=gk;if(!same){g0.setTransform(D,0,0,D,0,0);g0.clearRect(0,0,W,H)}   // 天只跟月相走，滚动和转动时不用重画
       // g0 是后面不动的天，g 是前面会变大的月亮
     // 先是天和光，再是四刀，最后是月面
@@ -517,35 +517,23 @@ HERO.e=(()=>{
       // 第二步：贴着月球边，随月球往上滚一路变小，整句慢慢收进屏幕，再跟月球边一起滚出去。空隙固定，字永远不压月球。
       // 两步都由月球顶边走了多少（p）带着走：0 原位，1 到状态栏，再大就出屏幕了。只有第一步半路停手时，会自己顺着刚才的方向走完，不停在拆开的样子
       const pos=u=>{const z=W/VW,hz=v=>{const[S,cy]=grow(c,v);return[ty+(cy-TOP)*z-v,R*S*z,S]},q=hz(u),h0=hz(0);p=max(0,(h0[0]-h0[1]-q[0]+q[1])/(h0[0]-h0[1]-(ty-(c.ay||0))));return q};
-      // iPhone 主屏幕网页里脚本最多一秒画 60 次，页面滚动却是 120 次。所以月球的放大（正好是围着 (CX,c.fy) 缩放）和绕月那行字的升起、变小，都写成挂在滚动进度上的关键帧，由系统带着走；
-      // 画布里画的是“除掉这一步缩放”的样子，脚本只补刀痕和弧度。se、fe 是画布当前按多大画的，差得多了换一档，停下来再按原大画清楚。画布缩放只许大于 1，不然四边会露出来
-      const slow=matchMedia('(prefers-reduced-motion:reduce)'),auto=!!window.ScrollTimeline&&!c.still;let se=1,fe=1,Ae=0,Am=null,At=null,mx=0,rest=true,calm=0;
-      const far=()=>ty+(c.fy-TOP)*W/VW+20,off=()=>{Am?.cancel();At?.cancel();Am=At=null;c.m=1};
-      const hang=(n,um,set)=>{const e=min(um,mx),K=40,F=[];for(let i=0;i<=K;i++)F.push({offset:min(1,e*i/K/mx),transform:set(e*i/K)});if(e<mx)F.push({offset:1,transform:set(e)});return n.animate(F,{timeline:new ScrollTimeline({source:pg,axis:'y'}),fill:'both',easing:'linear'})};
-      const step=(r,now)=>rest?abs(r-1.015)>.004:r>1.25||r<1.04;   // r 是画布要被放大几倍；要不要换一档
-      const lens=()=>{if(!auto||slow.matches||!W)return off();const M=pg.scrollHeight-pg.clientHeight;if(M<40)return off();if(M!=mx){off();mx=M}
-        const S=grow(c,c.t||0)[0];if(!Am||(S<=1.0001?se!=1:step(S/se)&&!(se==1&&S<1.25&&!rest))){se=max(1,S/(rest?1.015:1.12));const old=Am;mc.style.transformOrigin=`${CX*W/VW}px ${ty+(c.fy-TOP)*W/VW}px`;Am=hang(mc,340,u=>`scale(${grow(c,u)[0]/se})`);old?.cancel()}c.m=se/S};
-      // 滑到 u 时，绕月那行字在屏幕正中的高度和字的大小
-      const ring=u=>{const z=W/VW,at=v=>{const[S,cy]=grow(c,v);return[ty+(cy-TOP)*z-v,R*S*z,S]},[cy,Rm,S]=at(u),h0=at(0),p=max(0,(h0[0]-h0[1]-cy+Rm)/(h0[0]-h0[1]-(ty-(c.ay||0)))),edge=Rm+(hug(c.now,S,u)+2.4)*S*z+3,f1=min(.8,(W-PAD*2)/len);return{A:cy-sqrt(max(0,edge*edge-(W*.5-CX*z)**2)),f:max(f1*.8,pow(f1,max(0,p-RING)/(.95-RING)))}};
       const bend=()=>{if(window.PERF?.type)return;const u=c.t||0;if(typeof u!='number'||!LT.length||!W)return;
         const z=W/VW,[cy,Rm,S]=pos(u),cx=CX*z;
-        if(fly<0)fly=p>RING/2?1:0;const Q=ring(u);
-        if(Am&&fly==1){const r=Q.f/fe;if(!At||(rest?abs(r-1)>.004||abs(Q.A-Ae)>1:r>1.3||r<1.02||abs(Q.A-Ae)>120)){fe=Q.f/(rest?1:1.12);Ae=Q.A;const old=At;tc.style.transformOrigin=`${W/2}px ${Ae}px`;At=hang(tc,far(),v=>{const q=ring(v);return`translateY(${q.A-Ae}px) scale(${q.f/fe})`});old?.cancel()}}else if(At){At.cancel();At=null}
-        const m=At?fe/Q.f:1,mX=At?W/2*(1-m):0,mY=At?Ae-Q.A*m:0,k=[u,W,H,D,c.now,fly,m,mY].join();if(k==tk)return;tk=k;
+        if(fly<0)fly=p>RING/2?1:0;const k=[u,W,H,D,c.now,fly].join();if(k==tk)return;tk=k;
         const edge=Rm+(hug(c.now,S,u)+2.4)*S*z+3,ac=asin(cl((W*.5-cx)/edge,-1,1)),st=ty-(c.ay||0),N=max(1,LT.length-1);
         const f1=min(.8,(W-PAD*2)/len),f=max(f1*.8,pow(f1,max(0,p-RING)/(.95-RING))),R1=edge+dn*f;
         gt.setTransform(1,0,0,1,0,0);gt.clearRect(0,0,tc.width,tc.height);gt.font=fnt;gt.fillStyle=col;
         LT.forEach((q,i)=>{const dx=q.x-cx,dy=cy-q.y,x=sm(0,1,cl((fly-.12*(1-i/N))/.88)),v=Rm+9*z+yb-q.y+dn-hypot(dx,dy);let a=atan2(dx,dy),r=hypot(dx,dy)+(!u||v<-14?0:v<14?(v+14)*(v+14)/56:v),t=0,s=1;   // 还没归位的也不许碰到月球
           if(x){const b=ac+(q.l-len/2)*f/R1;a=mix(a,b,x);r=mix(r,R1,q.k?sm(.58,1,x):pow(x,2.2));s=mix(1,f,x);t=b*x}
-          s*=D*m;gt.setTransform(cos(t)*s,sin(t)*s,-sin(t)*s,cos(t)*s,((cx+sin(a)*r)*m+mX)*D,((cy-cos(a)*r)*m+mY)*D);gt.fillText(q.t,-q.w,0)});
+          s*=D;gt.setTransform(cos(t)*s,sin(t)*s,-sin(t)*s,cos(t)*s,(cx+sin(a)*r)*D,(cy-cos(a)*r)*D);gt.fillText(q.t,-q.w,0)});
         // 滚到时间和电量后面时淡掉，不和它们叠成一团
-        if(u&&st>8){const G=gt.createLinearGradient(0,st*.5*D,0,st*1.1*D);G.addColorStop(0,`rgba(0,0,0,${sm(0,40,u)})`);G.addColorStop(1,'rgba(0,0,0,0)');gt.setTransform(m,0,0,m,mX*D,mY*D);gt.globalCompositeOperation='destination-out';gt.fillStyle=G;gt.fillRect(-tc.width,-400*D,tc.width*3,(400+st*1.1)*D);gt.globalCompositeOperation='source-over'}};
+        if(u&&st>8){const G=gt.createLinearGradient(0,st*.5*D,0,st*1.1*D);G.addColorStop(0,`rgba(0,0,0,${sm(0,40,u)})`);G.addColorStop(1,'rgba(0,0,0,0)');gt.setTransform(1,0,0,1,0,0);gt.globalCompositeOperation='destination-out';gt.fillStyle=G;gt.fillRect(0,0,tc.width,st*1.1*D);gt.globalCompositeOperation='source-over'}};
       const to=c.k,first=c.was<0;let k=c.still?to:first?-1.2:c.was,pen=c.still||!first&&c.was==to?1:0,spin=0,raf=0,gone=false,ink,W=0,H=0,D=1,ty=TOP;
-      const draw=()=>{if(W&&!gone){rest=true;lens();paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);bend()}};
+      const draw=()=>{if(W&&!gone){paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);bend()}};
       // 往下滑：天和文章名钉在原地，月球朝脸上滚过来，把它们盖住，满屏就成了月面，下面的内容本来就写在上面。
       // 句子上沿那条线不动，球从那里往上滚、往上鼓，刀痕到不了字上
-      const swell=()=>{const t=slow.matches?0:cl(pg.scrollTop,0,far());if(t!=c.t){way=t>c.t?1:-1;moved=performance.now();c.t=t;rest=false;clearTimeout(calm);calm=setTimeout(()=>{rest=true;go()},140);go()}};
-      const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||gone)return;off();D=min(3,max(2,devicePixelRatio||1));W=w;H=h;const a=Math.round(w*D),b=Math.round(h*D);if(cv.width!=a||cv.height!=b){cv.width=mc.width=tc.width=a;cv.height=mc.height=tc.height=b;c.gk=0;tk=''}
+      const slow=matchMedia('(prefers-reduced-motion:reduce)'),swell=()=>{const t=slow.matches?0:cl(pg.scrollTop,0,ty+(c.fy-TOP)*W/VW+20);if(t!=c.t){way=t>c.t?1:-1;moved=performance.now();c.t=t;go()}};
+      const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||gone)return;D=min(3,max(2,devicePixelRatio||1));W=w;H=h;const a=Math.round(w*D),b=Math.round(h*D);if(cv.width!=a||cv.height!=b){cv.width=mc.width=tc.width=a;cv.height=mc.height=tc.height=b;c.gk=0;tk=''}
         const q=getComputedStyle(cv);ink=[q.color,q.outlineColor,q.textDecorationColor,q.caretColor,q.borderTopColor];ty=(parseFloat(q.getPropertyValue('--ay'))||TOP)+(parseFloat(q.scrollMarginTop)||0);c.ay=parseFloat(q.getPropertyValue('--ay'))||TOP;c.lt=getComputedStyle(root.parentNode).backgroundColor==ink[2];c.fy=TOP+((parseFloat(q.getPropertyValue('--tx'))||284)-(parseFloat(q.getPropertyValue('--ay'))||TOP)+20)*VW/W;   // 句子从 --tx 开始，光在它上面收住
         c.t=slow.matches?0:cl(pg.scrollTop,0,ty+(c.fy-TOP)*W/VW+20);draw()};
       // 光和转角共用一个循环，都停稳了就不再画
@@ -553,7 +541,7 @@ HERO.e=(()=>{
       const tick=n=>{raf=0;if(gone||!cv.isConnected)return;let more=false;const dt=min(.032,(n-(last||n))/1000);last=n;
         if(ms){const x=cl((n-t0)/ms),e=1-pow(1-x,3);k=mix(from,to,e);if(pen<1)pen=e;if(x<1)more=true;else ms=0}
         if(held||spin||v){v+=((want-spin)*(held?420:120)-v*(held?40:15))*dt;spin+=v*dt;if(!held&&abs(spin)<.0004&&abs(v)<.004)spin=v=0;else more=more||!held||abs(want-spin)>.0003}
-        if(W)lens();if(W&&!window.PERF?.moon)paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);
+        if(W&&!window.PERF?.moon)paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);
         if(fly>=0&&W){pos(c.t||0);const x=cl(p/RING),still=performance.now()-moved>110,aim=p<.004?0:x==1?1:still?(way>0?1:0):way>0?max(x,fly):min(x,fly);
           fly+=(aim-fly)*(1-Math.exp(-max(dt,.008)*(still?9:18)));if(abs(aim-fly)<.003)fly=aim;if(fly!=aim||fly>0&&fly<1)more=true}bend();
         if(more)go()},go=()=>{if(!raf&&!gone)raf=requestAnimationFrame(tick)};
@@ -566,7 +554,7 @@ HERO.e=(()=>{
       root.addEventListener('pointerdown',down);root.addEventListener('pointermove',mv);root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
       g.lost=()=>go();pg.addEventListener('scroll',swell,{passive:true});
       const ro=new ResizeObserver(()=>{if(cv.clientWidth!=W||cv.clientHeight!=H){fit();poster()}}),redo=()=>{fit();type()},mo=new MutationObserver(redo);ro.observe(cv);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-look','data-tf']});mq.addEventListener('change',redo);
-      return()=>{gone=true;off();clearTimeout(calm);clearTimeout(idle);pg.removeEventListener('scroll',swell);cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();mq.removeEventListener('change',redo);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',mv);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',end);cv.width=cv.height=tc.width=tc.height=0;mc.remove();g.lost=null;if(g.gl&&pool.length<2){mc.width=mc.height=1;pool.push(g)}}}}
+      return()=>{gone=true;clearTimeout(idle);pg.removeEventListener('scroll',swell);cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();mq.removeEventListener('change',redo);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',mv);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',end);cv.width=cv.height=tc.width=tc.height=0;mc.remove();g.lost=null;if(g.gl&&pool.length<2){mc.width=mc.height=1;pool.push(g)}}}}
 })();
 
 })()</script>
