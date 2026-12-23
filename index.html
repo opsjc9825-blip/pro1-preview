@@ -76,7 +76,10 @@ h1{font:500 30px/1.2 var(--zh);padding:8px 4px 14px}.pg h2{font:500 20px/1.3 var
 .note{background:var(--tint);border-radius:18px;padding:14px 16px;margin-bottom:18px;font-size:15px}.note b{display:block;font-weight:600;margin-bottom:2px}.note button{min-height:44px;color:var(--gl);font-weight:500}
 /* 阅读页 */
 .hd{flex:none;display:flex;align-items:center;gap:4px;padding:calc(6px + var(--st)) 10px 6px}.prog{flex:1;height:7px;border-radius:9px;background:var(--e2);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .5s var(--ease)}.cnt{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;padding:0 6px;white-space:nowrap}
-.stage{position:relative;flex:1;min-height:0;margin:4px 14px 30px;perspective:1400px;--k:0}
+/* 翻卡的底座。iPhone 主屏幕网页里脚本跟手锁 60 帧，原生滚动能到 120，所以触屏上（.nat）手指推的其实是 .swipe 这个横向滚动区，.stage 用 sticky 钉在原地，卡片的动作挂在滚动进度上。上下多留的一截是给斜着飞的卡和影子的 */
+.swipe{flex:1;min-height:0;display:flex;overflow:hidden;margin:-64px 0 -50px;padding:64px 0 50px;scrollbar-width:none;overscroll-behavior:none}.swipe::-webkit-scrollbar{display:none}.rail{flex:none;width:100%;display:flex}.nat .rail{width:300%}.swipe.on{overflow:auto hidden}.scr>:is(.hd,.ft){position:relative;z-index:2}
+.nat :is(.body,.slip){touch-action:pan-x pan-y;overscroll-behavior:auto contain}
+.stage{position:sticky;left:14px;flex:none;width:calc(100% - 28px);margin:4px 0 30px;perspective:1400px;--k:0}.nat .stage{width:calc(100%/3 - 28px)}
 .stage .edge{transition:transform .35s var(--ease)}.mv{position:absolute;inset:0;transform:translateX(calc(var(--k)*1px)) rotate(calc(var(--k)*.028deg));transform-origin:50% 110%}
 .body{height:100%;overflow:hidden auto;overscroll-behavior:contain;padding:62px 24px 30px;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:pan-y;scrollbar-width:none}
 .sent{margin:auto 0;font:calc(var(--fs)*var(--ek)*var(--fk))/1.46 var(--en);text-wrap:pretty}.bk .sent{margin:0;font-size:calc(22px*var(--ek)*var(--fk))}
@@ -892,7 +895,7 @@ function app(el,start){
       <h2>模型</h2><div class="grp">${S.web?row('接入模型','从主屏幕打开后才能接入','needhome'):row(S.model||'接入模型',S.model?'已接入，Key 只存在这台设备':'用你自己的 API Key','go','model')}${row('接入教程','','go','guide')}</div>
       <h2>数据</h2><div class="grp">${row('导出生词本','md、csv 或 pdf','exp','w')}${row('导出语料库','md、csv 或 pdf','exp','p')}${S.web?'':row('已生成的文章','查看和清理讲解','go','cache')+row('一次生成多篇','提前准备好，没网也能读','batch')}${row('换设备迁移','导出或导入备份文件，不含 Key','go','move')}</div>
       <h2>关于</h2><div class="grp">${row('词典和例句来源','ECDICT、Open English WordNet、Tatoeba','lic')}${row('用户协议','','terms')}${row('隐私说明','Key 存在哪，我们统计什么','go','priv')}</div></div>${tabs()}</div>`},
-    read:()=>`<div class="scr"><header class="hd"><button class="ico" data-a="quit" aria-label="返回文章列表">${ic('x')}</button><div class="prog"><i style="width:${Math.min(i+1,N)/N*100}%"></i></div><span class="cnt">${Math.min(i+1,N)} / ${N}</span><button class="ico" data-a="prev" aria-label="上一句" ${i?'':'disabled'}>${ic('up')}</button><button class="ico" data-a="full" aria-label="全文">${ic('all')}</button></header><div class="stage"></div><footer class="ft"></footer></div>`};
+    read:()=>`<div class="scr"><header class="hd"><button class="ico" data-a="quit" aria-label="返回文章列表">${ic('x')}</button><div class="prog"><i style="width:${Math.min(i+1,N)/N*100}%"></i></div><span class="cnt">${Math.min(i+1,N)} / ${N}</span><button class="ico" data-a="prev" aria-label="上一句" ${i?'':'disabled'}>${ic('up')}</button><button class="ico" data-a="full" aria-label="全文">${ic('all')}</button></header><div class="swipe"><div class="rail"><div class="stage"></div></div></div><footer class="ft"></footer></div>`};
   const L={1:()=>`<h3>逐词对应</h3><div class="chs">${T[i].c.map(x=>`<div><span lang="en">${words(x[0])}</span><small>${x[1]}</small></div>`).join('')}</div>`,2:()=>`<h3>译文</h3><p>${T[i].z}</p>`,3:()=>`<h3>搭配</h3>${T[i].p.map((p,j)=>`<div class="ph"><button class="cl" data-a="col" data-k="${i}:${j}" aria-pressed="${S.col.has(i+':'+j)}" aria-label="收进语料库">${ic('fav')}</button><b lang="en">${p[0]}</b><span>${p[1]}</span><p>${p[2]}</p></div>`).join('')}`};
   const bits=()=>`<div class="bits ${S.fx}">${T[i].c.map(x=>`<div class="bit"><span class="e" lang="en">${toks(x[0])}</span><small class="z">${x[1]}</small></div>`).join('')}</div>`;
   const sec=n=>`<section class="lay" data-n="${n}">${L[n]()}</section>`,slip=(n,pre)=>`<section class="slip paper ${pre?'pre':''}" data-n="${n}" ${pre?'aria-hidden="true" inert':''}>${sec(n)}</section>`;
@@ -916,7 +919,7 @@ function app(el,start){
     const edges=Array.from({length:Math.max(0,Math.min(4,left))},(_,k)=>k).reverse().map(k=>`<div class="edge" style="transform:translateY(${(k+1)*6}px) scaleX(${1-(k+1)*.022})"></div>`).join('');
     st.innerHTML=edges+`<div class="mv fx-${S.fx}">${end?endv():`<article class="paper body ${back?'bk':''}">${back?'<div class="cap"></div>':''}${back&&NEW.has(S.fx)?bits():`<p class="sent" lang="en">${toks(full(i))}</p>`}${back&&S.fx!='pull'?`<div class="folds">${lays()}</div>`:''}</article>${S.fx=='pull'?back?[1,2,3].slice(0,lay).map(n=>slip(n)).join(''):slip(1,true):''}${back?`<button class="turn" data-a="front">${ic(S.fx=='flip'?'flip':'up')}${{flip:'翻回去',pull:'收回去',fold:'折回去',chip:lay>1?'收回去':'拼回去',tab:'推回去'}[S.fx]}</button>`:''}${rib(i)}`}</div>`;
     foot(end,back,lay);
-    $('.prog i').style.width=Math.min(i+1,N)/N*100+'%';$('.cnt').textContent=Math.min(i+1,N)+' / '+N;$('[data-a=prev]').disabled=!i;ov=null;if(!end){fit();if(back&&S.fx=='tab')strips($('.bits'));if(back)FXP[S.fx]?.after?.(el)}
+    $('.prog i').style.width=Math.min(i+1,N)/N*100+'%';$('.cnt').textContent=Math.min(i+1,N)+' / '+N;$('[data-a=prev]').disabled=!i;ov=null;if(!end){fit();if(back&&S.fx=='tab')strips($('.bits'));if(back)FXP[S.fx]?.after?.(el)}arm()
   }
   // 顶部玻璃（--o2）：有橙色画面的页等纸卡顶边快滑到玻璃底下才出，不然会盖住停着不动的标题和月亮；普通页一滚就出
   const stH=()=>parseFloat(getComputedStyle(root).getPropertyValue('--st'))||0,cur=()=>$('.scr:not(.pg-out)>.pg');
@@ -1002,18 +1005,21 @@ function app(el,start){
   }
   // 从当前进度走到终点
   // 位置和透明度先整段算好，做成关键帧交给系统去放：不占脚本，屏幕多少帧就走多少帧。还有别的东西在变（变量、滚动位置）时，那些照旧一帧一帧写
-  let moT=0;const mo=ms=>{clearTimeout(moT);const s=$('.stage');if(!s)return;s.dataset.mo='';if(ms)moT=setTimeout(()=>{if(!g&&!busy)delete s.dataset.mo},ms)};
-  const run=(to,ms,end)=>{const h=ov,a=h.p,at=t=>a+(to-a)*(1-(1-t)**2);busy=true;mo(ms+200);
-    const K=Math.max(8,Math.min(24,Math.round(ms/18))),L=new Map,B=$('.body');let live=false,y0;
-    for(let k=0;k<=K;k++){h.set(at(k/K));if(k&&B&&B.scrollTop!=y0)live=true;y0=B?.scrollTop;
+  let moT=0,g=null,nt=null;const mo=ms=>{clearTimeout(moT);const s=$('.stage');if(!s)return;s.dataset.mo='';if(ms)moT=setTimeout(()=>{if(!g&&!nt&&!busy)delete s.dataset.mo},ms)};
+  // film：把 set 从 0 走到 1，记下每样东西的位置和透明度，变成关键帧；comp 是靠变量摆位置的那几样，读算好的样式。live 是还有别的东西在变
+  const film=(set,K,comp=[])=>{const L=new Map,B=$('.body');let live=false,y0;
+    for(let k=0;k<=K;k++){set(k/K);if(k&&B&&B.scrollTop!=y0)live=true;y0=B?.scrollTop;
       $('.stage').querySelectorAll('[style]').forEach(n=>{const s=n.style,rest=s.cssText.replace(/(^|;)\s*(transform|opacity):[^;]*/g,'');let r=L.get(n);if(!r)L.set(n,r={t:[],o:[],rest});
-        r.t[k]=s.transform||0;r.o[k]=s.opacity;if(k>1&&rest!=r.rest)live=true;r.rest=rest;if(!r.t[k]&&k&&r.t[k-1]||r.t[k]&&k&&r.t[k-1]===0)r.mix=true;if(r.mix&&!r.t[k])r.t[k]=getComputedStyle(n).transform})}
-    h.set(at(.002));
-    const A=[];for(const[n,r]of L){const F={},ok=q=>q.length==K+1&&!q.includes(undefined)&&q.some(v=>v!=q[0]);
+        r.t[k]=s.transform||0;r.o[k]=s.opacity;if(k>1&&rest!=r.rest)live=true;r.rest=rest;if(!r.t[k]&&k&&r.t[k-1]||r.t[k]&&k&&r.t[k-1]===0)r.mix=true;if(r.mix&&!r.t[k])r.t[k]=getComputedStyle(n).transform});
+      comp.forEach(n=>{let r=L.get(n);if(!r)L.set(n,r={t:[],o:[]});r.t[k]=getComputedStyle(n).transform})}
+    return{live,out(){const A=[];for(const[n,r]of L){const F={},ok=q=>q.length==K+1&&!q.includes(undefined)&&q.some(v=>v!=q[0]);
       if(ok(r.t))F.transform=r.t.map(v=>v||getComputedStyle(n).transform);if(ok(r.o))F.opacity=r.o.map(v=>v===''?1:v);
-      if(F.transform||F.opacity)A.push(n.animate(F,{duration:ms,easing:'linear',fill:'forwards'}))}
+      if(F.transform||F.opacity)A.push([n,F])}return A}}};
+  const run=(to,ms,end)=>{const h=ov,a=h.p,at=t=>a+(to-a)*(1-(1-t)**2);busy=true;mo(ms+200);
+    const m=film(t=>h.set(at(t)),Math.max(8,Math.min(24,Math.round(ms/18))));h.set(at(.002));
+    const A=m.out().map(([n,F])=>n.animate(F,{duration:ms,easing:'linear',fill:'forwards'}));
     const t0=performance.now();let fin=false;const done1=()=>{if(fin)return;fin=true;busy=false;if(ov==h){h.set(to);end()}A.forEach(x=>x.cancel())};
-    if(live||!A.length){const f=()=>{if(fin||ov!=h)return done1();const t=cl((performance.now()-t0)/ms);if(t<1){h.set(at(t));requestAnimationFrame(f)}else done1()};requestAnimationFrame(f)}else A[0].onfinish=done1;
+    if(m.live||!A.length){const f=()=>{if(fin||ov!=h)return done1();const t=cl((performance.now()-t0)/ms);if(t<1){h.set(at(t));requestAnimationFrame(f)}else done1()};requestAnimationFrame(f)}else A[0].onfinish=done1;
     setTimeout(done1,ms+120)};
   const drop=()=>{ov?.kill?ov.kill():ov?.o.remove();ov=null;const n=$('.sent');if(n)n.style.opacity=''};
   const E='cubic-bezier(.22,1,.36,1)';
@@ -1208,7 +1214,7 @@ function app(el,start){
   el.addEventListener('change',async e=>{if(e.target.id!='up-f'||!e.target.files[0])return;const f=e.target.files[0];if(!/\.(txt|md)$/i.test(f.name))return toast('样稿里只能读 txt 和 md');M.text=await f.text();M.title=f.name.replace(/\.\w+$/,'');M.um='t';draw()});
   RST.push(()=>{i=0;back=false;lay=1;done=false;hard.clear();hist=[];scr=tab='home';aft=null;M=fresh0()});
 
-  let mute=0,g=null;const put=(n,k,v)=>{if(n.style.getPropertyValue(k)!=v)n.style.setProperty(k,v)};
+  let mute=0;const put=(n,k,v)=>{if(n.style.getPropertyValue(k)!=v)n.style.setProperty(k,v)};
   el.addEventListener('click',e=>{if(e.timeStamp<mute){e.stopPropagation();e.preventDefault()}},true);
   el.addEventListener('click',e=>{if(e.timeStamp<mute)return;const sl=e.target.closest('.slip');if(sl&&+sl.dataset.n<lay)return undo(+sl.dataset.n);const w=e.target.closest('.w');if(w){close();w.classList.add('now');return word(w.dataset.w)}
     const s=e.target.closest('[data-set]');if(s){const k=s.dataset.set;S[k]=k=='size'||k=='tf'?+s.dataset.v:s.dataset.v;all();return}
@@ -1217,23 +1223,43 @@ function app(el,start){
   const fav=()=>{S.fav.has(i)?S.fav.delete(i):S.fav.add(i);const r=$('.rib');r.classList.remove('pull');r.firstChild.style.height='';r.setAttribute('aria-pressed',S.fav.has(i))};
   // 手势：左边 56、右边 30 不判；先锁方向
   el.addEventListener('pointerdown',e=>{if(busy||!e.isPrimary||e.button)return;const r=e.target.closest('.rib');if(r){g={rib:r,y:e.clientY,id:e.pointerId};return}
-    if(scr!='read'||i>=N||!e.target.closest('.stage'))return;const b=el.getBoundingClientRect(),x=e.clientX-b.left;if(x<56||x>b.width-30)return;mo();g={x:e.clientX,y:e.clientY,id:e.pointerId,t:e.timeStamp,dx:0}});
+    if(scr!='read'||i>=N||!e.target.closest('.stage')||e.pointerType=='touch'&&$('.swipe.nat'))return;const b=el.getBoundingClientRect(),x=e.clientX-b.left;if(x<56||x>b.width-30)return;mo();g={x:e.clientX,y:e.clientY,id:e.pointerId,t:e.timeStamp,dx:0}});
   addEventListener('pointermove',e=>{if(!g||e.pointerId!=g.id)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
     if(g.rib){if(Math.abs(dy)>6){g.on=true;g.rib.classList.add('pull');g.dy=dy;g.rib.firstChild.style.height=Math.max(30,Math.min(66,(S.fav.has(i)?54:34)+dy))+'px'}return}
     const st=$('.stage');if(!g.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){g=null;return}if(Math.abs(dx)<12)return;g.on=true;st.className='stage'}
-    g.dx=dx;const f=S.fx,R=dx>0&&!back,G=dx>0&&back&&lay<3;
+    g.dx=dx;pose(dx)});
+  // 手指横着走了 dx，卡片该是什么样子
+  function pose(dx){const st=$('.stage'),f=S.fx,R=dx>0&&!back,G=dx>0&&back&&lay<3;
     if((R&&NEW.has(f)||G&&f!='flip')&&!ov)R?lift():rig(lay+1);
     if(dx<0&&ov?.k!='away'&&!still()){if(ov)drop();away()}if(dx>=0&&ov?.k=='away'){drop();if(R&&NEW.has(f))lift();else if(G&&f!='flip')rig(lay+1)}
     if(ov)ov.set(ov.k?Math.min(.94,-dx/(el.clientWidth*.8)):R||G?Math.min(.94,dx/(el.clientWidth*.62)):0);
-    st.classList.toggle('dragf',(R||G)&&f=='flip');st.classList.toggle('drags',R&&f=='pull');st.classList.toggle('dragu',R&&f=='fold');put(st,'--s',R&&!ov?dx*(f=='pull'?1.25:1):0);put(st,'--ry',(R||G)&&f=='flip'?Math.min(78,dx*.36)+'deg':'0deg');put(st,'--k',ov?.k?0:dx<0?dx:G?0:back?dx*.15:f=='fold'?dx*.12:0);
-    });
+    st.classList.toggle('dragf',(R||G)&&f=='flip');st.classList.toggle('drags',R&&f=='pull');st.classList.toggle('dragu',R&&f=='fold');put(st,'--s',R&&!ov?dx*(f=='pull'?1.25:1):0);put(st,'--ry',(R||G)&&f=='flip'?Math.min(78,dx*.36)+'deg':'0deg');put(st,'--k',ov?.k?0:dx<0?dx:G?0:back?dx*.15:f=='fold'?dx*.12:0)}
   const up=e=>{if(!g||e.pointerId!=g.id)return;const q=g;g=null;if(!q.rib)mo(900);if(!q.on)return;mute=e.timeStamp+80;
     if(q.rib){if(e.type=='pointerup'&&q.dy>14)fav();else{q.rib.classList.remove('pull');q.rib.firstChild.style.height=''}return}
-    const far=Math.abs(q.dx)>84||(Math.abs(q.dx)/(e.timeStamp-q.t)>.5&&Math.abs(q.dx)>36),st=$('.stage');
-    if(e.type=='pointerup'&&far){if(q.dx<0)return next();if(!back)return flip(true);if(lay<3)return deep()}const aw=ov?.k;if(ov)run(0,260,drop);st.className=aw?'stage':'stage spring'+(q.dx<=0?'':!back?{flip:' dragf',pull:' drags',fold:' dragu'}[S.fx]||'':S.fx=='flip'&&lay<3?' dragf':'');st.style.setProperty('--k',0);st.style.setProperty('--s',0);st.style.setProperty('--ry','0deg')};
+    settle(q.dx,e.type=='pointerup'&&(Math.abs(q.dx)>84||(Math.abs(q.dx)/(e.timeStamp-q.t)>.5&&Math.abs(q.dx)>36)))};
+  // 松手：go 是滑得够远或够快，走完这一步；不够就弹回去
+  function settle(dx,go){const st=$('.stage');
+    if(go){if(dx<0)return next();if(!back)return flip(true);if(lay<3)return deep()}const aw=ov?.k;if(ov)run(0,260,drop);st.className=aw?'stage':'stage spring'+(dx<=0?'':!back?{flip:' dragf',pull:' drags',fold:' dragu'}[S.fx]||'':S.fx=='flip'&&lay<3?' dragf':'');st.style.setProperty('--k',0);st.style.setProperty('--s',0);st.style.setProperty('--ry','0deg')}
+  // 触屏：手指推着 .swipe 原生滚动，左右各能走一屏，平时停在中间。方向一定，就把这个方向整段的样子拍成关键帧，挂到滚动进度上，由系统跟着手指放；松手时接回上面的 settle
+  const nat=()=>'ScrollTimeline'in window&&matchMedia('(pointer:coarse)').matches&&!still();let hold=0,armT=0;
+  function arm(){clearTimeout(armT);const s=$('.swipe');if(!s)return;const n=nat();s.classList.toggle('nat',n);if(!n)return s.classList.remove('on');
+    const W=s.clientWidth;if(busy||nt||g||performance.now()<hold){if(!nt)s.classList.remove('on');armT=setTimeout(arm,40);return}
+    if(Math.abs(s.scrollLeft-W)>.5)s.scrollLeft=W;s.classList.toggle('on',i<N)}
+  const sdx=()=>{const s=$('.swipe');return s.clientWidth-s.scrollLeft};
+  function hang(dx){const s=$('.swipe'),st=$('.stage'),W=s.clientWidth,d=nt.dir=Math.sign(dx);nt.A.forEach(x=>x.cancel());nt.A=[];if(!nt.on){nt.on=true;st.className='stage'}
+    pose(d);const K=ov?16:6,m=film(t=>pose(d*Math.max(1,t*W)),K,ov?[]:[$('.mv'),$('.slip.pre'),$('.sent')].filter(Boolean)),tl=new ScrollTimeline({source:s,axis:'x'}),at=Array.from({length:K+1},(_,k)=>.5-d*.5*k/K),fl=q=>d<0?[q[0],...q]:[...q].reverse().concat(q[0]);
+    nt.live=m.live||S.fx=='flip'&&d>0;pose(dx);
+    nt.A=m.out().map(([n,F])=>{const o={offset:d<0?[0,...at]:[...at].reverse().concat(1)};for(const k in F)o[k]=fl(F[k]);return n.animate(o,{timeline:tl,fill:'both',easing:'linear'})})}
+  el.addEventListener('touchstart',e=>{const s=e.target.closest('.swipe.on');if(!s||busy||nt||e.touches.length>1||!e.target.closest('.stage')||e.target.closest('.rib'))return;const x=e.touches[0].clientX;nt={x,t:e.timeStamp,dir:0,A:[]};mo()},{passive:true});
+  el.addEventListener('scroll',e=>{if(!e.target.matches?.('.swipe'))return;if(!nt){if(Math.abs(sdx())>.5)arm();return}const dx=sdx();if(Math.abs(dx)<1)return;if(Math.sign(dx)!=nt.dir)hang(dx);else if(nt.live)pose(dx)},true);
+  // 滚动时 touchmove 报得很稀，滑了多远要用松手那一刻的位置
+  const lift1=e=>{if(!nt||e.touches.length)return;const q=nt,s=$('.swipe'),dx=sdx(),mv=e.changedTouches[0].clientX-q.x,f=Math.abs(mv);mo(900);if(!q.dir){nt=null;return}
+    mute=e.timeStamp+80;pose(dx||q.dir);q.A.forEach(x=>x.cancel());nt=null;hold=performance.now()+120;s.classList.remove('on');s.scrollLeft=s.clientWidth;
+    settle(dx||q.dir,e.type=='touchend'&&Math.sign(mv)==q.dir&&(f>84||f/(e.timeStamp-q.t)>.5&&f>36));arm()};
+  el.addEventListener('touchend',lift1);el.addEventListener('touchcancel',lift1);
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
   draw();
-  draw.glass=()=>{strip();glassy()};draw.fit=()=>{fitDeck();strip()};
+  draw.glass=()=>{strip();glassy()};draw.fit=()=>{fitDeck();strip();arm()};
 return draw;
 }
 // 直接打开（没有外壳）时，用网址参数代替外壳：?st=59&sb=34
@@ -1260,7 +1286,10 @@ window.PERF={};window.FPS=async()=>{
     const d=T.slice(1).map((v,i)=>v-T[i]).filter(v=>v>0).sort((a,b)=>a-b),n=d.length||1,sum=d.reduce((a,v)=>a+v,0);out.push([name,Math.round(1000*n/sum),Math.round(d[n-1]||0),d.filter(v=>v>21).length,n,(js/n).toFixed(1)])};
   const each=(ms,f)=>new Promise(r=>{let t0;const s=t=>{t0??=t;const x=Math.min(1,(t-t0)/ms);const a=now();f(x);js+=now()-a;x<1?raf0(s):r()};raf0(s)});
   const pt=(n,type,x,y)=>n.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,composed:true,pointerId:77,isPrimary:true,pointerType:'touch',button:type=='pointermove'?-1:0,buttons:type=='pointerup'?0:1,clientX:b.left+x,clientY:b.top+y}));
-  const drag=async(n,x,y,dx,ms=420)=>{pt(n,'pointerdown',x,y);await each(ms,k=>pt(n,'pointermove',x+dx*k,y));pt(n,'pointerup',x+dx,y)};
+  const drag=async(n,x,y,dx,ms=420)=>{const s=n.closest('.swipe.nat');if(s){   // 翻卡是原生滚动带的：发触摸事件，再推着它滚
+    const tg=q('.scr:not(.pg-out) .body')||n,te=(type,X)=>{const t=new Touch({identifier:7,target:tg,clientX:b.left+X,clientY:b.top+y});tg.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:type=='touchend'?[]:[t],targetTouches:type=='touchend'?[]:[t],changedTouches:[t]}))};
+    te('touchstart',x);await each(ms,k=>s.scrollLeft=s.clientWidth-dx*k);te('touchend',x+dx);return}
+    pt(n,'pointerdown',x,y);await each(ms,k=>pt(n,'pointermove',x+dx*k,y));pt(n,'pointerup',x+dx,y)};
   const tap=async(s,ms)=>{q(s)?.click();await W(ms)},home=()=>q('.scr:not(.pg-out) .pg.home'),roll=()=>each(1500,k=>{const p=home();if(p)p.scrollTop=280*(1-Math.cos(k*Math.PI*2))/2});
   try{
     await run('什么都不动',()=>W(700));await tap('[data-k=home]',1600);await tap('[data-k=home]',900);home().scrollTop=0;await W(500);
