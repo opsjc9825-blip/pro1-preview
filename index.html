@@ -313,8 +313,8 @@ h1{font:500 30px/1.2 var(--zh);padding:8px 4px 14px}.pg h2{font:500 20px/1.3 var
 /* 月亮单独一层，压在天和文章名前面，往下滑时朝脸上滚过来 */
 .sky.h-e>.orbm,.sky.h-e .pin>.ground,.sky.h-e .pin>.type{position:absolute;left:0;top:0;width:100%;height:calc(var(--tx)*1px + 70px + var(--st));touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){.sky.h-e .pin{position:relative}}
-/* 烤好的一层层图，位置和透明度由系统跟着滚动进度放（e.js 的 bake、tie） */
-.bk{position:absolute;inset:0;pointer-events:none}.bk canvas{position:absolute;max-width:none;will-change:transform}.bk>canvas,.film{will-change:transform,opacity}.film{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}.bk>.sd{position:absolute;left:0;right:0}
+/* 月球的底和外沿刀痕是烤好的图，月面是显卡画的球（.orbm 里的画布，左右各多画一点）；放大和透明度由系统跟着滚动进度放（e.js 的 bake、tie） */
+.bk{position:absolute;inset:0;pointer-events:none}.bk canvas{position:absolute;max-width:none;will-change:transform,opacity}.bk.sd{inset:auto 0 auto 0;will-change:opacity}.orbm{pointer-events:none}.orbm canvas{position:absolute;top:0;max-width:none}
 .sky.h-e .pin>.ground{scroll-margin-top:var(--st);color:#1d110d;outline-color:light-dark(#9c4123,#50200f);text-decoration-color:light-dark(#f4eddc,#e8dcc3);caret-color:light-dark(#b8461f,#4a1d10);border-color:light-dark(#f0a56c,#b85a30)}
 /* 文章名：五种标题字，设置里选，写在 html 的 data-tf 上：不写或 0 流动斜体，1 杂志细斜，2 浓墨粗衬线，3 古书斜体，4 老电影海报；--lh 行高，--tk 字距，--mw 最大字号，两边各留 36。断行、字号由 e.js 的 title() 算；.ln 是一行，b 是一个字母；这里只负责排版和读屏，看得见的字由 bend() 画在 .type 画布上，滑动时不动，月球盖上来 */
 .sky.h-e h1{width:auto;--tk:0;--lh:1.02;--mw:96;font:italic 300 var(--fs,80px)/var(--lh) "Fraunces",var(--en);letter-spacing:calc(var(--tk)*1em);color:light-dark(#1d110d,#f4eddc);-webkit-text-fill-color:transparent;padding:0;white-space:nowrap}
@@ -353,14 +353,14 @@ HERO.e=(()=>{
   const blob=(L,x,y,n)=>max(...L.map(([a,b,u,v,t])=>{const X=x-a,Y=y-b,c=cos(t),d=sin(t);return sm(1.12,.82,hypot((X*c+Y*d)/u,(Y*c-X*d)/v)+n)}));
   const near1=(L,x,y,e)=>min(...L.map(([a,b,u,v,t])=>{const X=x-a,Y=y-b,c=cos(t),d=sin(t);return hypot((X*c+Y*d)/u,(Y*c-X*d)/v)}))+e;
   // 每 3 像素一格，存离亮地、月海多远
-  let tone=null;const TW=170,tones=()=>{if(tone)return tone;const h=Math.ceil((Y2-TOP)/3)+2,H=new Float32Array(TW*h),S=new Float32Array(TW*h);for(let j=0;j<h;j++)for(let i=0;i<TW;i++){const x=X0+i*3-6,y=TOP+j*3-3,e=edge(x,y);H[j*TW+i]=near1(HI,x,y,e);S[j*TW+i]=near1(SEA,x,y,e)}return tone=(M,x,y)=>{const a=cl((x-X0+6)/3,0,TW-1.01),b=cl((y-TOP+3)/3,0,h-1.01),i=floor(a),j=floor(b),f=a-i,g=b-j,o=j*TW+i,A=M?S:H;return(A[o]*(1-f)+A[o+1]*f)*(1-g)+(A[o+TW]*(1-f)+A[o+TW+1]*f)*g}};
+  let tone=null;const TW=170,tones=()=>{if(tone)return tone;const h=Math.ceil((Y2-TOP)/3)+2,H=new Float32Array(TW*h),S=new Float32Array(TW*h);for(let j=0;j<h;j++)for(let i=0;i<TW;i++){const x=X0+i*3-6,y=TOP+j*3-3,e=edge(x,y);H[j*TW+i]=near1(HI,x,y,e);S[j*TW+i]=near1(SEA,x,y,e)}tone=(M,x,y)=>{const a=cl((x-X0+6)/3,0,TW-1.01),b=cl((y-TOP+3)/3,0,h-1.01),i=floor(a),j=floor(b),f=a-i,g=b-j,o=j*TW+i,A=M?S:H;return(A[o]*(1-f)+A[o+1]*f)*(1-g)+(A[o+TW]*(1-f)+A[o+TW+1]*f)*g};tone.tex=()=>{const a=new Uint8Array(TW*h*4);for(let i=0;i<TW*h;i++){a[i*4]=cl(H[i]/2)*255;a[i*4+1]=cl(S[i]/2)*255;a[i*4+3]=255}return{a,w:TW,h}};return tone};
   const edge=(x,y)=>(vn(x*.024+9,y*.05+4)-.5)*.62+(vn(x*.075,y*.16)-.5)*.3;
   // 主坑不是正圆：几段直边，左下和右上各有一处缺口
   const oval=g=>1+.05*cos(3*g+.6)+.035*cos(5*g+2),gap=g=>max(.6*exp(-(((g+(g<-.6?2*PI:0)-2.5)/.42)**2)),.8*exp(-(((g+.75)/.2)**2)));
   // 暗面里主坑的余光：只有这几刀。坑、离坑心多远、起止角度、半宽
   const GLOW=[[0,1.03,.3,1.3,1.1],[0,.92,-.15,.95,1.5],[0,.8,.3,1.02,.95],[0,1,1.5,2.05,.8]];
 
-  let memo=null;const PAD=36,FN=17,cut4=n=>8.5+n*7.4+n*n*.9,hug=(n,S,u)=>mix(cut4(n),5,sm(15,130,u))/S;   // hug：滑动时正在读的那根刀痕收拢，贴着月球边，不跟着放大倍数飘开
+  let memo=null,turn=0;const PAD=36,FN=17,cut4=n=>8.5+n*7.4+n*n*.9,hug=(n,S,u)=>mix(cut4(n),5,sm(15,130,u))/S;   // hug：滑动时正在读的那根刀痕收拢，贴着月球边，不跟着放大倍数飘开
   
   function build(all){
     if(memo)return all?memo.more():memo;
@@ -404,7 +404,55 @@ HERO.e=(()=>{
       const s=sep(x,y),e=min(n,L.length-1-n)*ST,tp=pow(cl((e+.35)/min(s*4.2+3,L.length*ST*.45)),.7)*(.72+.56*vn(n*.055,id*3.3+50))*(1-(nr?0:.9)*sm(.7,.86,vn(n*.13+id*.37,id*7.7)));
       F.set([x,y,-sin(a),cos(a),s,tp*(.86+.28*bias),X-g1*t[0]-g2*b[0],Y-g1*t[1]-g2*b[1],Z-g1*t[2]-g2*b[2],hz+(bias-.45)*(nr?.02:.13),sea*(1-fl),R-hypot(x-CX,y-CY),hi,hm,ha,(bias-.5)*.22,1-fl],o*FN);o++});off.push(o0+o)});return F};
     const F0=pack(0),n1=S.length;
-    memo={F:F0,off,n1,more(){if(memo.n1==n1&&!memo.all){below();const F1=pack(n1),F=new Float32Array(F0.length+F1.length);F.set(F0);F.set(F1,F0.length);memo.F=F;memo.all=true}return memo}};
+    // 五、把球补完整。上面刻的只是正对着人的那一块；这里在球面上接着刻，铺满一整圈，横着转多少圈都有东西看。活多，所以写成一小份一小份做的
+    const globe=function*(){const n2=S.length,c9=1/R;let q=90210;const r2=()=>{q=q+0x6D2B79F5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+      const home=p=>{const x=CX+p[0]*R,y=CY-p[1]*R;return p[2]>0&&(x>X0&&x<VW+3&&y<Y1&&!(y>TOP+205&&x>74&&x<VW-74)||x>80&&x<VW+3&&y>TOP+206&&y<Y2)};
+      // 原来那块的左右两边不留齐头，每一刀收在不同的地方，新刀插进空里，看不出接缝
+      const stay=(i,x,y)=>x<VW+4+40*G[i*13+7&65535]&&(y<TOP+206||x>32+48*G[i*17+9&65535]||y<Y1&&x<74);
+      const C=CR.map(c=>({...c,sq:.72,at:p=>[CX+p[0]*R-c.x,CY-p[1]*R-c.y]}));
+      for(const[n,a,b]of[[7,26,44],[16,13,21],[70,4.5,10]])for(let i=0,t=0;i<n&&t<4000;t++){const Y=mix(-.5,.93,r2()),l=r2()*2*PI,w=sqrt(1-Y*Y),px=mix(a,b,r2()),c=[sin(l)*w,Y,cos(l)*w],rr=px*c9;if(home(c)&&c[2]>.12||C.some(k=>hypot(c[0]-k.c[0],c[1]-k.c[1],c[2]-k.c[2])<(rr+k.r)*1.12))continue;
+        const e=[c[2]/w,0,-c[0]/w],m=[-c[0]*c[1]/w,w,-c[2]*c[1]/w];C.push({c,r:rr,px,sq:1,at:p=>{const d=[p[0]-c[0],p[1]-c[1],p[2]-c[2]];return[(d[0]*e[0]+d[2]*e[2])*R,-(d[0]*m[0]+d[1]*m[1]+d[2]*m[2])*R]}});i++}
+      const far=(p,k)=>{const c=k.c,x=p[0]-c[0],y=p[1]-c[1],z=p[2]-c[2];return sqrt(x*x+y*y+z*z)},NC=new Map,nearC=(p,a,b)=>{const i=floor(p[0]*8+8),j=floor(p[1]*8+8),l=floor(p[2]*8+8),h=(i*17+j)*17+l;let K=NC.get(h);if(!K){const o=[(i-7.5)/8,(j-7.5)/8,(l-7.5)/8];NC.set(h,K=C.filter(k=>far(o,k)<k.r*2.4+.45))}const Q=[];for(const k of K)if(far(p,k)<k.r*a+b)Q.push(k);return Q};
+      const high=(p,K)=>{let h=(vn(p[0]*9+5,p[1]*9+asin(cl(p[2],-1,1))*3)-.5)*.012+(vn(p[0]*26+5,p[1]*26)-.5)*.004;for(const k of K){let e=far(p,k)/k.r;if(e>2.75)continue;const[u,v]=k.at(p),A0=k.px>24;e*=1+(vn((u+k.c[0]*R+400)*.07,(v+k.c[1]*R+400)*.1)-.5)*(A0?.1:.16);const an=A0?atan2(v/k.sq,u):0;if(A0)e/=oval(an);if(e>2.4)continue;const dp=min(k.r*.36,.03),rim=.62*(A0?1-.7*gap(an):1);
+        if(e>=1)h+=dp*rim*exp(-(e-1)*(A0?4.2:3.2));else if(A0)h=h*.25+dp*(mix(-.8,-.32,sm(.62,.7,e))+(rim+.32)*(.45*sm(.76,.83,e)+.55*sm(.9,1,e)))+dp*1.1*exp(-(((u-9)/4)**2+((v-4)/2.8)**2));else h=h*.4+dp*mix(-.75,rim,sm(.58,1,e))}return h};
+      // 走向：正面沿用原来的，往两边慢慢转成顺着纬线；坑边绕着坑走
+      const LA=-80*PI/180,LB=35*PI/180,way=(p,K)=>{const[X,Y,Z]=p,w=hypot(X,Z)||1e-6;let l=atan2(X,Z);if(l>PI*.75)l-=2*PI;const m=cl(l,LA,LB);let a=atan2(-sin(m)*Y,cos(m))*(l<LA?1-sm(0,1.6,LA-l):l>LB?1-sm(0,1.3,l-LB):1)+(vn(X*7.5+Z*5+40,Y*12+Z*3+20)-.5)*.3,c2=cos(2*a),s2=sin(2*a);const e=[Z/w,0,-X/w],n=[-X*Y/w,w,-Z*Y/w];
+        for(const k of K){const g=far(p,k)/k.r;if(g>1.7||g<.02)continue;const v=g<1?sm(.6,.84,g):sm(k.px>24?1.24:1.5,1.02,g),c=k.c,t=[c[1]*Z-c[2]*Y,c[2]*X-c[0]*Z,c[0]*Y-c[1]*X],b=atan2(t[0]*n[0]+t[1]*n[1]+t[2]*n[2],t[0]*e[0]+t[2]*e[2]);c2=mix(c2,cos(2*b),v);s2=mix(s2,sin(2*b),v)}
+        a=atan2(s2,c2)/2;const c=cos(a),d=sin(a);return[e[0]*c+n[0]*d,n[1]*d,e[2]*c+n[2]*d]};
+      const gapAt=(p,K)=>{let s=8;s=mix(s,4.6,sm(.56,.68,vn(p[0]*2.3+p[2]*1.7+40,p[1]*3+p[2]*2+30)));for(const k of K)if(far(p,k)<k.r*1.12)s=min(s,max(2.4,min(s*.62,k.px*.22)));return s*(.86+.28*vn(p[0]*12+60,p[1]*20+p[2]*9+60))*mix(1,.78,sm(.38,.28,p[1]))*mix(1,.75,sm(.05,-.15,p[1]))};
+      // 已经刻好的先登记，新刀让着它们；原来贴着边的那圈太稀，转过来不能看，不登记，转动时换成新刻的
+      const M=86,CS3=2/(M-1),head=new Int32Array(M*M*M).fill(-1);let P=new Float32Array(1<<20),nx3=new Int32Array(1<<18),np=0;const ci=v=>floor((v+1)/CS3),put=(p,id,n)=>{if(np*4+4>P.length){const a=new Float32Array(P.length*2);a.set(P);P=a}if(np>=nx3.length){const a=new Int32Array(nx3.length*2);a.set(nx3);nx3=a}P.set([p[0],p[1],p[2],id*1e3+n+500],np*4);const h=(ci(p[0])*M+ci(p[1]))*M+ci(p[2]);nx3[np]=head[h];head[h]=np++};
+      const own=new Int32Array(1<<20);const free3=(p,s,id,n)=>{s*=c9;const s2=s*s,a=ci(p[0]),b=ci(p[1]),c=ci(p[2]);for(let i=max(0,a-1);i<=min(M-1,a+1);i++)for(let j=max(0,b-1);j<=min(M-1,b+1);j++)for(let k=max(0,c-1);k<=min(M-1,c+1);k++)for(let h=head[(i*M+j)*M+k];h>=0;h=nx3[h]){const x=P[h*4]-p[0],y=P[h*4+1]-p[1],z=P[h*4+2]-p[2];if(x*x+y*y+z*z<s2&&!(own[h*2]==id&&abs(own[h*2+1]-n)<7))return false}return true};
+      const reg=(p,id,n)=>{own[np*2]=id;own[np*2+1]=n;put(p,id,n)};
+      const ends=[],more=[];for(let i=0;i<n2;i++){S[i].forEach(([x,y],n)=>{const p=up(x,y);if(p[2]>.2&&stay(i,x,y)){reg(p,i,n);const e=ends[i]??=[n,p,n,p];e[2]=n;e[3]=p}});if(i%200==0)yield}
+      const ok=p=>p[1]>-.5&&p[1]<.997&&!(home(p)&&p[2]>.2),ST3=2.5*c9,Z3=[],Q3=[];
+      // 从 p 顺着 d 往前刻，快碰上别的刀就收
+      const run=(p,d,id,n0,sg,lim)=>{const L=[];let K=nearC(p,1.8,.02);for(let n=1;n*2.5<lim;n++){let g=p.map((v,i)=>v+d[i]*ST3),m=hypot(...g);g=g.map(v=>v/m);if(!ok(g))break;if(n%4==0)K=nearC(g,1.8,.03);let t=way(g,K),c=t[0]*d[0]+t[1]*d[1]+t[2]*d[2];if(c<0){t=t.map(v=>-v);c=-c}if(c<.55||!free3(g,gapAt(g,K)*.6,id,n0+sg*n))break;d=t;p=g;reg(p,id,n0+sg*n);L.push(p)}return L};
+      const seeds=L=>{for(let n=0;n<L.length;n+=3){const p=L[n],K=nearC(p,1.8,.02),t=way(p,K),s=gapAt(p,K)*c9,b=[p[1]*t[2]-p[2]*t[1],p[2]*t[0]-p[0]*t[2],p[0]*t[1]-p[1]*t[0]];for(const g of[s,-s]){const a=p.map((v,i)=>v+b[i]*g),m=hypot(...a);Q3.push(a.map(v=>v/m))}}};
+      // 旧刀在交界处被截断的，越过去接着刻完，两边就是同一刀，没有交界
+      for(let i=0;i<n2;i++){const e=ends[i];if(!e)continue;const M=S[i].length-1;for(const[n,p,sg]of[[e[0],e[1],-1],[e[2],e[3],1]]){if(sg<0?n==0:n==M)continue;const q=up(...S[i][n+sg]),d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],m=hypot(...d);if(q[2]<=.2)continue;const L=run(p,d.map(v=>v/m),i,n,sg,50+190*r2());if(L.length){(more[i]??=[])[sg<0?0:1]=L;seeds(L)}}if(i%40==0)yield}
+      const walk=p0=>{if(np>5e5||!ok(p0))return;let K=nearC(p0,1.8,.02);if(!free3(p0,gapAt(p0,K)*.93,-1,0))return;const id=n2+Z3.length,lim=36+210*pow(r2(),1.5),L=[p0];reg(p0,id,0);
+        for(const sg of[1,-1]){const d=way(p0,K);for(const p of run(p0,sg<0?d.map(v=>-v):d,id,0,sg,lim))sg>0?L.push(p):L.unshift(p)}
+        if(L.length>2){Z3.push(L);seeds(L)}};
+      for(const k of C.slice(CR.length))for(const e of k.px>12?[1,.86]:[1]){const c=k.c,w=hypot(c[0],c[2]),u=[c[2]/w,0,-c[0]/w],v=[-c[0]*c[1]/w,w,-c[2]*c[1]/w];for(let t=0;t<9;t++){const g=t/9*2*PI+k.px,a=c.map((x,i)=>x+(u[i]*cos(g)+v[i]*sin(g))*k.r*e),m=hypot(...a);walk(a.map(x=>x/m))}yield}
+      let i3=0;const flood=function*(){for(;i3<Q3.length;i3++){walk(Q3[i3]);if(i3%12==0)yield}};yield*flood();
+      for(let n=0;n<7000;n++){const Y=mix(-.5,.997,r2()),l=r2()*2*PI,w=sqrt(1-Y*Y);walk([sin(l)*w,Y,cos(l)*w]);yield*flood();if(n%12==0)yield}
+      // 每个点的法线、影子、底色
+      // V 每个点左右各一份，一份 32 个短整数：位置、刀距 | 刀宽方向、粗细 | 法线、偏差 | 八个方位的影子高度 | 坑的底色两项、是否坑外、哪一批 | 噪点两种、名次（正负是左右）、离刀尾几步 | 抖动、球面刀距
+      let N=off[n2]+n2*2;for(const L of Z3)N+=L.length+2;for(const e of more)if(e)N+=(e[0]?.length||0)+(e[1]?.length||0);const V=new Int16Array(N*2*32),I=(v,k)=>Math.round(cl(v/k,-1,1)*32767);let w=0;
+      const emit=(A,id)=>{const n=A.length;if(n<2)return;for(let i=-1;i<=n;i++){const a=A[cl(i,0,n-1)],g=id*37+cl(i,0,n-1);for(const sd of i<0?[1,1]:i==n?[-1,-1]:[1,-1]){V.set([...a.p.map(v=>I(v,1)),I(a.s,16),...a.v.map(v=>I(v,6)),I(a.tp,2),...a.n.map(v=>I(v,2)),I(a.e,1),...a.h.map(v=>I(v,1.6)),I(a.hm,1),I(a.ha,1),I(a.f,1),I(a.k,2),I(a.sa,1),I(a.sb,60),I((G[id*11+5&65535]*.98+.01)*sd,1),I(min(cl(i,0,n-1),n-1-cl(i,0,n-1)),64),I(G[(sd>0?g*3:g*5+99)&65535],1),I(a.s3,16),0,0],w);w+=32}}};
+      const rays=(p,K,t,h,n,tilt)=>{const b=[p[1]*t[2]-p[2]*t[1],p[2]*t[0]-p[0]*t[2],p[0]*t[1]-p[1]*t[0]],a=n*PI/4,c=cos(a),d0=sin(a),g=[0,1,2].map(i=>t[i]*c+b[i]*d0);let hz=-.3;for(let d=.007;d<.34;d*=1.34){const m=sqrt(1+d*d);hz=max(hz,(high([(p[0]+g[0]*d)/m,(p[1]+g[1]*d)/m,(p[2]+g[2]*d)/m],K)-h-d*d/2)/d)}return hz+tilt};
+      const sunT=p=>{const d=T0[0]*p[0]+T0[1]*p[1]+T0[2]*p[2],t=[T0[0]-d*p[0],T0[1]-d*p[1],T0[2]-d*p[2]],m=hypot(...t)||1;return t.map(v=>v/m)};
+      const spot=(p,n,tail,len,id)=>{const bias=G[id*7&65535];const x=CX+p[0]*R,y=CY-p[1]*R,K=nearC(p,2.4,.34),h=high(p,K),t=sunT(p),b=[p[1]*t[2]-p[2]*t[1],p[2]*t[0]-p[0]*t[2],p[0]*t[1]-p[1]*t[0]],D=.007,sl=v=>(high(p.map((u,i)=>u+v[i]*D),K)-high(p.map((u,i)=>u-v[i]*D),K))/(2*D),g1=sl(t),g2=sl(b),d=way(p,K),s=gapAt(p,K);
+          let fl=0,nr=0,hm=1,ha=0,by=false;for(const k of K){const g=far(p,k)/k.r;if(g<3)by=true;if(g<1)fl=1;if(g<1.2&&k.px>12)nr=1;if(k.px>12){const A=sm(.92,1,g),B=sm(.72,.6,g);hm*=A*(1-B);ha=ha*A*(1-B)+B}}
+          const ee=tail,tp=pow(cl((ee+.35)/min(s*4.2+3,len*2.5*.45)),.7)*(.72+.56*vn(n*.07,id*3.3+50))*(1-(nr?0:.9)*sm(.7,.86,vn(n*.17+id*.37,id*7.7))),tilt=(bias-.45)*(nr?.02:.13),f=rays(p,K,t,h,0,tilt);
+          return{p,v:[p[1]*d[2]-p[2]*d[1],p[2]*d[0]-p[0]*d[2],p[0]*d[1]-p[1]*d[0]],s,tp:tp*(.86+.28*bias),n:[0,1,2].map(i=>p[i]-g1*t[i]-g2*b[i]),e:(bias-.5)*.22,h:Array.from({length:8},(_,n)=>n&&by?rays(p,K,t,h,n,tilt):f),hm,ha,f:1-fl,k:home(p)&&p[2]>0?2:0,sa:vn(x*.5+p[2]*90,y*.5+20)-.5,sb:vn(x*.022+3+p[2]*4,y*.05+7)*40+vn(x*.11+p[2]*20,y*.4)*14,s3:s}};
+      for(let j=0;j<n2;j++){const bias=G[j*7&65535],A=[];for(let i=off[j];i<off[j+1];i++){const o=i*FN,F=memo.F,x=F[o],y=F[o+1];if(!stay(j,x,y))continue;const p=up(x,y),Z=max(.05,p[2]),vx=F[o+2],vy=-F[o+3],K=nearC(p,2.4,.34),h0=F[o+9],hh=Array(8).fill(h0);
+          if(p[2]>.2&&K.some(k=>far(p,k)<k.r*3)){const t=sunT(p),h=high(p,K);for(let n=1;n<8;n++)hh[n]=rays(p,K,t,h,n,(bias-.45)*.05)}
+          A.push({p,v:[vx,vy,cl(-(vx*p[0]+vy*p[1])/Z,-5,5)],s:F[o+4],tp:F[o+5],n:[F[o+6],F[o+7],F[o+8]],e:F[o+15],h:hh,hm:F[o+13],ha:F[o+14],f:F[o+16],k:p[2]<=.2?1:0,sa:vn(x*.5,y*.5+20)-.5,sb:vn(x*.022+3,y*.05+7)*40+vn(x*.11,y*.4)*14,s3:min(12,F[o+4]/Z)})}const[a,b]=more[j]||[];if(a)A.unshift(...a.map((p,n)=>spot(p,n,(a.length-1-n)*2.5,80,j)).reverse());if(b)A.push(...b.map((p,n)=>spot(p,n,(b.length-1-n)*2.5,80,j)));emit(A,j);if(j%6==0)yield}
+      for(let j=0;j<Z3.length;j++){const L=Z3[j],id=n2+j;emit(L.map((p,n)=>spot(p,n,min(n,L.length-1-n)*2.5,L.length,id)),id);if(j%2==0)yield}
+      tones();memo.ball={V:V.subarray(0,w),n:w/32,sun:T0,tone:tone.tex()}};
+    memo={F:F0,off,n1,n2:0,more(){if(memo.n1==n1&&!memo.all){below();const F1=pack(n1),F=new Float32Array(F0.length+F1.length);F.set(F0);F.set(F1,F0.length);memo.F=F;memo.all=true;memo.n2=S.length;memo.job=globe()}return memo}};
     return all?memo.more():memo}
 
   // 别处的陶土色块铺同一种纹理：天顶一抹深的，底边一圈亮的，印墨颗粒一样。颜色取画布的两个边框色，换深浅时重新上色
@@ -427,20 +475,44 @@ HERO.e=(()=>{
     for(const K of[A,B])K.g.putImageData(K.im,0,0);return sk={key,a:A.c,b:B.c,h:h/D}}
   const tint=(cv,col)=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.drawImage(cv,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,c.width,c.height);return c};
 
+  // 显卡里给每个点算：转到哪、离眼睛多近、照到多少光、这一刀该多宽。和 paint 里逐点算的是同一套，光始终固定在画面上，不跟着球转
+  const BALL=`precision highp float;attribute vec4 a0,a1,a2,a3,a4,a5,a6,a7;uniform vec4 rot;uniform vec4 lens;uniform vec3 L,T0,Tb,Tx;uniform vec4 day;uniform vec3 fade;uniform vec3 at;uniform vec2 res,tsz;uniform float pass,old;uniform sampler2D tone;
+float sm(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}
+vec3 turn(vec3 p){float z=p.z*rot.x-p.x*rot.y;return vec3(p.x*rot.x+p.z*rot.y,p.y*rot.z+z*rot.w,z*rot.z-p.y*rot.w);}
+void main(){vec3 p=a0.xyz;vec3 P=turn(p);float q=lens.x,S=lens.z,k=1.-q*P.z,mg=S*lens.y/k,R=${R}.;vec2 c=vec2(${CX}.+P.x*R*mg,lens.w-P.y*R*mg);gl_Position=vec4((c.x*at.x+at.y)*2./res.x-1.,1.-(c.y*at.x+at.z)*2./res.y,0.,1.);
+if(P.z<q+.02||c.y>fade.x+8.||c.x<-70.||c.x>463.)return;   // 背面的收成一个点
+vec3 v=turn(a1.xyz*6.);vec2 f=mg*(v.xy+P.xy*(q*v.z/k))*vec2(1.,-1.);float s=a0.w*16.,tp=a1.w*2.,el=dot(P,L);vec3 n=normalize(turn(a2.xyz));float l=dot(n,L),rel=l-el;
+float tp0=dot(Tb,p),t0=dot(T0,p),h=atan(dot(Tx,p),dot(T0,Tb)-tp0*t0)/.7853982;h=h<0.?h+8.:h;vec4 d0=abs(h-vec4(0.,1.,2.,3.)),d1=abs(h-vec4(4.,5.,6.,7.));float hz=1.6*(dot(a3,max(vec4(0.),1.-min(d0,8.-d0)))+dot(a4,max(vec4(0.),1.-min(d1,8.-d1))));
+vec2 g=vec2(${CX}.+P.x*R,${CY}.-p.y*R);vec2 T=texture2D(tone,(vec2((g.x-(${X0-6}.))/3.,(g.y-${TOP-3}.)/3.)+.5)/tsz).rg*2.;float sr=sm(1.12,.82,T.g+a2.w),sea=sr*a5.z,d=R*(1.-sqrt(max(0.,1.-P.z*P.z))),gr=a6.x;
+float lit=sm(-.03,.05,el-hz),t=lit*(l>0.?pow(l,.55):0.)*(1.42+.25*day.x);t=mix(t,lit*(.84+el*.1)+rel*1.2,day.z*.9);
+t=mix(t,min(t,lit*(.4+.16*day.y+rel*.5)),sea*max(.35,day.x))+gr*.16*(t>0.?1.:0.)*(1.-sea*day.x);
+float hi=(sm(1.12,.82,T.r+a2.w)*(1.-sr)*a5.x+a5.y)*day.x*lit*sm(.04,.2,l)*sm(-.34,-.16,rel),calm=max(hi,sea*day.x);
+float fd=1.-sm(fade.x-62.*fade.y-fade.z*20.,fade.x-fade.z*20.,c.y+a6.y*60.*fade.y);t*=fd;
+float w=pass>.5?(t>.06?min(t+hi*.3,1.1)*s*(.58+.42*hi)*mix(tp,1.,calm*.8):0.):fd*max(0.,.66*exp(-d/12.)-.04+gr*.12*(d<40.?1.:0.))*s*.5*tp;
+w=min(w,.12+.55*a6.w*64.);
+// 转到边上挤成一堆的刀，按名次收掉一些，留下的加宽
+float r=min(1.,a7.y*16.*P.z*mg/1.5),rk=abs(a6.z);w*=sm(rk*.8-.2,rk*.8,r)/max(.4,r);
+float kd=a5.w*2.;w*=kd>1.5?1.-old:kd>.5?old:1.;
+if(w<=.05)w=0.;vec2 o=c+f*w*(.8+.4*a7.x)*sign(a6.z);gl_Position=vec4((o.x*at.x+at.y)*2./res.x-1.,1.-(o.y*at.x+at.z)*2./res.y,0.,1.);}`;
   // 月亮的画笔：所有的刀都是一条左右两边的带子，交给显卡铺成三角形，滑动时不卡。没有 WebGL 就退回 2D 画布，画出来一样
   // rib(颜色, 左边的点, 右边的点)，点按 x,y 排；at(倍数, x, y) 是之后的点怎么摆；用完的画布放回 pool，下次接着用
   const pool=[],rgb=s=>(s.match(/[\d.]+/g)||[0,0,0]).slice(0,3).map(v=>v/255);
   function glPen(){const old=pool.pop();if(old)return old;
     const cv=document.createElement('canvas'),gl=cv.getContext('webgl',{alpha:true,antialias:true,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return null;
-    let P,uR,uC,V=new Float32Array(1<<17),n=0,runs=[],k=1,ex=0,ey=0,last=null;
-    const init=()=>{const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec2 r;void main(){gl_Position=vec4(p.x*2./r.x-1.,1.-p.y*2./r.y,0.,1.);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'));gl.bindAttribLocation(P,0,'p');gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('gl');gl.useProgram(P);uR=gl.getUniformLocation(P,'r');uC=gl.getUniformLocation(P,'c');gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)};
+    let P,Q=null,U,VB,BB,TX,uR,uC,V=new Float32Array(1<<17),n=0,runs=[],k=1,ex=0,ey=0,last=null;
+    const init=()=>{const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};P=gl.createProgram();gl.attachShader(P,mk(gl.VERTEX_SHADER,'attribute vec2 p;uniform vec2 r;void main(){gl_Position=vec4(p.x*2./r.x-1.,1.-p.y*2./r.y,0.,1.);}'));gl.attachShader(P,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'));gl.bindAttribLocation(P,0,'p');gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS)&&!gl.isContextLost())throw Error('gl');gl.useProgram(P);uR=gl.getUniformLocation(P,'r');uC=gl.getUniformLocation(P,'c');VB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,VB);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);Q=null};
+    // 整个球只上传一次，之后每帧只告诉显卡转到哪、滑到哪、光在哪
+    const load=b=>{if(Q)return;const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(o));return o};Q=gl.createProgram();gl.attachShader(Q,mk(gl.VERTEX_SHADER,BALL));gl.attachShader(Q,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}'));for(let i=0;i<8;i++)gl.bindAttribLocation(Q,i,'a'+i);gl.linkProgram(Q);U={};for(let i=gl.getProgramParameter(Q,gl.ACTIVE_UNIFORMS);i--;){const{name}=gl.getActiveUniform(Q,i);U[name]=gl.getUniformLocation(Q,name)}
+      BB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,BB);gl.bufferData(gl.ARRAY_BUFFER,b.V,gl.STATIC_DRAW);TX=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TX);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,b.tone.w,b.tone.h,0,gl.RGBA,gl.UNSIGNED_BYTE,b.tone.a);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)};
+    const sphere=(b,u,c)=>{load(b);gl.useProgram(Q);gl.bindBuffer(gl.ARRAY_BUFFER,BB);for(let i=0;i<8;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.SHORT,true,64,i*8)}for(const k in u)if(U[k]){const v=u[k];v.length?gl['uniform'+v.length+'fv'](U[k],v):gl.uniform1f(U[k],v)}gl.uniform3fv(U.c,rgb(c));gl.uniform2f(U.res,cv.width,cv.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,b.n);
+      for(let i=1;i<8;i++)gl.disableVertexAttribArray(i);gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,VB);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)};
     try{init()}catch(e){return null}
-    const pen={cv,gl:true,lost:null,begin(){n=0;runs=[]},at(s,x,y){k=s;ex=x;ey=y},ink(c){runs.push([c,n>>1,0])},
+    const pen={cv,gl:true,lost:null,begin(){n=0;runs=[]},at(s,x,y){k=s;ex=x;ey=y},ink(c){runs.push([c,n>>1,0])},ball(b,u,c){runs.push([c,n>>1,[b,u]])},
       // 一条带子接着一条，中间用重复的点断开
       open(x,y){if(n+8>V.length){const v=new Float32Array(V.length*2);v.set(V);V=v}if(n>>1>runs[runs.length-1][1]){V[n]=V[n-2];V[n+1]=V[n-1];V[n+2]=x*k+ex;V[n+3]=y*k+ey;n+=4}},
       two(a,b,c,d){if(n+8>V.length){const v=new Float32Array(V.length*2);v.set(V);V=v}V[n++]=a*k+ex;V[n++]=b*k+ey;V[n++]=c*k+ex;V[n++]=d*k+ey},
       rib(c,L,Q){this.ink(c);this.open(L[0],L[1]);for(let i=0;i<L.length;i+=2)this.two(L[i],L[i+1],Q[i],Q[i+1])},
-      end(){if(gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!n)return;gl.uniform2f(uR,cv.width,cv.height);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,n),gl.DYNAMIC_DRAW);runs.forEach(([c,a],i)=>{const b=i+1<runs.length?runs[i+1][1]:n>>1;if(b-a<3)return;gl.uniform3fv(uC,rgb(c));gl.drawArrays(gl.TRIANGLE_STRIP,a,b-a)})}};
+      end(){if(gl.isContextLost())return;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(!runs.length)return;gl.uniform2f(uR,cv.width,cv.height);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,n),gl.DYNAMIC_DRAW);runs.forEach(([c,a,o],i)=>{if(o)return sphere(...o,c);const b=i+1<runs.length?runs[i+1][1]:n>>1;if(b-a<3)return;gl.uniform3fv(uC,rgb(c));gl.drawArrays(gl.TRIANGLE_STRIP,a,b-a)})}};
     cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{init();pen.lost?.()});return pen}
   const flatPen=()=>{const cv=document.createElement('canvas'),g=cv.getContext('2d');return{cv,begin(){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height)},at(s,x,y){g.setTransform(s,0,0,s,x,y)},g,
     rib(c,L,Q){g.fillStyle=c;g.beginPath();for(let i=0;i<L.length;i+=2)g.lineTo(L[i],L[i+1]);for(let i=Q.length-2;i>=0;i-=2)g.lineTo(Q[i],Q[i+1]);g.fill()},end(){}}};
@@ -449,7 +521,7 @@ HERO.e=(()=>{
   const grow=(c,u)=>{const S=1/(1-min(u,340)/REACH);return[S,c.fy+(CY-c.fy)*S]};   // 滑了 u：月球放大几倍，球心在哪
   let buf=null,rim=null,still=null;
   function paint(g0,Pn,D,W,H,ty,ink,k0,spin,pen,c){
-    const m=build(!!c.t),{F}=m,off=c.t?m.off:m.off.slice(0,m.n1+1),N=off[off.length-1];if(!buf||buf[0].length<N)buf=Array.from({length:6},()=>new Float32Array(N));
+    const m=build(!!c.t),{F}=m,ball=Pn.gl&&!Pn.G&&m.ball,off=c.t?m.off:m.off.slice(0,m.n1+1),N=off[off.length-1];if(!buf||buf[0].length<N)buf=Array.from({length:6},()=>new Float32Array(N));
     // 每个点上不随滑动变的噪点，算一次存着
     if(still?.F!=F){const n=F.length/FN,a=new Float32Array(n),b=new Float32Array(n);for(let i=0,o=0;i<n;i++,o+=FN){const x=F[o],y=F[o+1];a[i]=vn(x*.5,y*.5+20)-.5;b[i]=vn(x*.022+3,y*.05+7)*40+vn(x*.11,y*.4)*14}still={F,a,b}}const sa=still.a,sb=still.b;
     // 滑了多远：u 是滑动量，S 是地平线放大几倍，q 是镜头贴得多近，ph 是滚过的角度。光不随滑动变：明暗面积只由阅读进度 k 定，读多少亮多少
@@ -461,17 +533,18 @@ HERO.e=(()=>{
     // 先是天和光，再是四刀，最后是月面
     if(!same){const q0=sky(W,H,ty),ck=ink[3]+ink[4];if(q0.ck!=ck){q0.ck=ck;q0.A=tint(q0.a,ink[3]);q0.B=tint(q0.b,ink[4])}
     g0.drawImage(q0.A,0,0,W,q0.h);g0.globalAlpha=mix(.45,1,sm(-1.2,8,k));g0.drawImage(q0.B,0,0,W,q0.h);g0.globalAlpha=1}
-    Pn.at(D*z*S,D*z*CX*(1-S),D*(ty-TOP*z+z*(cy-CY*S)));
+    const mx=(c.mx||0)*D;Pn.at(D*z*S,D*z*CX*(1-S)+mx,D*(ty-TOP*z+z*(cy-CY*S)));
     // 天上四刀：贴着地平线，越往外越短。读过的是米白细刀，正在读的又宽又长，没读的是墨。读到哪按比例落到四刀上
     const cut=min(4,c.N),give=sm(0,70,u),now=c.N>1?Math.round(c.i*(cut-1)/(c.N-1)):0,keep=c.now=c.done?0:now;
-    for(let n=0;n<cut;n++){const on=!c.done&&n==now,old=c.done||n<now,r=R+(n==keep?hug(n,S,u):cut4(n)),a0=-PI/2-asin((CX-(old?[-14,10,-22,16,2][n%5]:-30))/r),x1=mix(-20,n==keep?mix([250,182,116,56][n],250,sm(10,120,u)):[250,182,116,56][n],(on?pen:1)*(n==keep?1:1-give)),a1=-PI/2-asin((CX-x1)/r),hw=on?2.3:old?[1.5,2.1,1.1,1.75,1.3][n%5]:1,M=max(8,Math.round(r*abs(a1-a0)/4));
+    if(c.part!=2)for(let n=0;n<cut;n++){const on=!c.done&&n==now,old=c.done||n<now,r=R+(n==keep?hug(n,S,u):cut4(n)),a0=-PI/2-asin((CX-(old?[-14,10,-22,16,2][n%5]:-30))/r),x1=mix(-20,n==keep?mix([250,182,116,56][n],250,sm(10,120,u)):[250,182,116,56][n],(on?pen:1)*(n==keep?1:1-give)),a1=-PI/2-asin((CX-x1)/r),hw=on?2.3:old?[1.5,2.1,1.1,1.75,1.3][n%5]:1,M=max(8,Math.round(r*abs(a1-a0)/4));
       if(x1<-19)continue;const La=[],Lb=[];for(let j=0;j<=M;j++){const t=j/M,a=mix(a0,a1,t),q=old?hw*pow(sin(PI*pow(t,[.8,.55,1.15,.7,1][n%5])),.75):pow(1-pow(t,3),.8)*hw,w=(vn(t*9+n*31,n)-.5)*1.1;const ra=r+w+q*(.75+.5*G[j+n*97]),rb=r+w-q*(.75+.5*G[j+n*131+500]),ca=cos(a),sa=sin(a);La.push(CX+ca*ra,CY+sa*ra);Lb.push(CX+ca*rb,CY+sa*rb)}
       Pn.rib(on||old?PAP:MID,La,Lb)}
     // 墨版：弧线边缘是手刻的，微微不齐
     // 浅色和深色是同一幅画，刀痕、光向都一样，只把月面的明和暗对调：底是纸，刀是墨
     const[GR,CUT]=c.lt?[PAP,INK]:[INK,PAP];
-    if(!rim){rim=[[],[]];for(let a=-2.62;a<-1.2;a+=.004){const r=R+(vn(a*70+9,3)-.5)*1.1+(vn(a*300,8)-.5)*.7,x=CX+cos(a)*r;rim[0].push(x,CY+sin(a)*r);rim[1].push(x,Y1+300)}}Pn.rib(GR,...rim);
-    Pn.at(D*z,0,D*(ty-TOP*z));const ez=mix(1,.42,sm(0,140,u));   // 滚起来以后碎边收窄，地面一直铺到字的上方
+    if(!rim){rim=[[],[]];for(let a=-2.62;a<-1.2;a+=.004){const r=R+(vn(a*70+9,3)-.5)*1.1+(vn(a*300,8)-.5)*.7,x=CX+cos(a)*r;rim[0].push(x,CY+sin(a)*r);rim[1].push(x,Y1+300)}}if(c.part!=2)Pn.rib(GR,...rim);if(c.part==1)return Pn.end();
+    Pn.at(D*z,mx,D*(ty-TOP*z));const ez=mix(1,.42,sm(0,140,u));   // 滚起来以后碎边收窄，地面一直铺到字的上方
+    const near=q;if(ball){const T0=ball.sun,b=[T0[0]*cs-T0[2]*sn,T0[1],T0[2]*cs+T0[0]*sn],tw=abs(atan2(sn,cs)),u1={rot:[cs,sn,cp,sp],lens:[q,qm,S,cy],L,T0,Tb:b,Tx:[T0[1]*b[2]-T0[2]*b[1],T0[2]*b[0]-T0[0]*b[2],T0[0]*b[1]-T0[1]*b[0]],day:[day,noon,full,0],fade:[c.fy,ez,cl(u/50)],at:[D*z,mx,D*(ty-TOP*z)],tsz:[ball.tone.w,ball.tone.h],old:1-sm(.02,.16,tw)};Pn.ball(ball,{...u1,pass:0},MID);glow();Pn.ball(ball,{...u1,pass:1},CUT);return Pn.end()}
     for(let i=0,o=0;i<N;i++,o+=FN){const x=F[o],y=F[o+1];let X=(x-CX)/R,Y=(CY-y)/R,Z=sqrt(max(0,1-X*X-Y*Y));const X2=X*cs+Z*sn,Z1=Z*cs-X*sn,Z2=Z1*cp-Y*sp;Y=Y*cp+Z1*sp;
       const mg=S*qm/(1-q*Z2),ys=cy-Y*R*mg,xs=CX+X2*R*mg;px[i]=xs;py[i]=ys;
       if(Z2<q+.02||ys<yt||ys>c.fy+8||xs<-60||xs>VW+60){wa[i]=wb[i]=0;continue}
@@ -493,26 +566,18 @@ HERO.e=(()=>{
       g.fillStyle=col;g.beginPath();for(let j=0;j<off.length-1;j++){let a=off[j];const E=off[j+1];while(a<E){while(a<E&&w[a]<=.05)a++;let b=a;while(b<E&&w[b]>.05)b++;if(b-a>least){
       for(let i=a;i<b;i++){const h=w[i]*(.8+.4*G[i*3&65535]);i==a?g.moveTo(px[i]+fx[i]*h,py[i]+fy[i]*h):g.lineTo(px[i]+fx[i]*h,py[i]+fy[i]*h)}
       for(let i=b-1;i>=a;i--){const h=w[i]*(.8+.4*G[i*5+99&65535]);g.lineTo(px[i]-fx[i]*h,py[i]-fy[i]*h)}g.closePath()}a=b}}g.fill()};
-    const near=q,glow=()=>{const f=1-sm(1.2,3,k);if(f<=.02||c.fy<TOP+185)return;for(const[n,e,g0,g1,hw]of GLOW){const{c:q,r}=CR[n],m=hypot(q[0],q[2]),u=[q[2]/m,0,-q[0]/m],v=[q[1]*u[2],q[2]*u[0]-q[0]*u[2],-q[1]*u[0]],P=[];
-      for(let j=0;j<=26;j++){const t=j/26,a=mix(g0,g1,t),e2=e*(n?1:oval(a))*r,p=[0,1,2].map(i=>q[i]+(u[i]*cos(a)-v[i]*sin(a))*e2),w=hw*f*pow(sin(PI*pow(t,.7)),.8);const z1=p[2]*cs-p[0]*sn,mg=S*qm/(1-near*(z1*cp-p[1]*sp));P.push([CX+(p[0]*cs+p[2]*sn)*R*mg,cy-(p[1]*cp+z1*sp)*R*mg,w*mg*(.8+.4*G[j*3+n]),w*mg*(.8+.4*G[j*5+n+70])])}
-      Pn.rib(MID,P.flatMap(([x,y,a])=>[x,y-a]),P.flatMap(([x,y,,b])=>[x,y+b]))}};
+    function glow(){const f=1-sm(1.2,3,k);if(f<=.02||c.fy<TOP+185)return;for(const[n,e,g0,g1,hw]of GLOW){const{c:q,r}=CR[n],m=hypot(q[0],q[2]),u=[q[2]/m,0,-q[0]/m],v=[q[1]*u[2],q[2]*u[0]-q[0]*u[2],-q[1]*u[0]],P=[];
+      for(let j=0;j<=26;j++){const t=j/26,a=mix(g0,g1,t),e2=e*(n?1:oval(a))*r,p=[0,1,2].map(i=>q[i]+(u[i]*cos(a)-v[i]*sin(a))*e2),w=hw*f*sm(.12,.35,q[2]*cs-q[0]*sn)*pow(sin(PI*pow(t,.7)),.8);const z1=p[2]*cs-p[0]*sn,mg=S*qm/(1-near*(z1*cp-p[1]*sp));P.push([CX+(p[0]*cs+p[2]*sn)*R*mg,cy-(p[1]*cp+z1*sp)*R*mg,w*mg*(.8+.4*G[j*3+n]),w*mg*(.8+.4*G[j*5+n+70])])}
+      Pn.rib(MID,P.flatMap(([x,y,a])=>[x,y-a]),P.flatMap(([x,y,,b])=>[x,y+b]))}}
     pass(wb,MID,6);glow();pass(wa,CUT,2);Pn.end();
   }
   // 记下 paint 画了什么，不真的画：ph 0 是天上的刀和月球的底，1 是月面上的刀
   const recPen=()=>{const G=[];let ph=-1,cur;return{gl:true,G,begin(){},end(){},at(){ph++},ink(c){G.push(cur={ph,c,runs:[]})},open(){cur.runs.push([])},two(...p){cur.runs[cur.runs.length-1].push(p)},rib(c,L,Q){const r=[];for(let i=0;i<L.length;i+=2)r.push([L[i],L[i+1],Q[i],Q[i+1]]);G.push({ph,c,runs:[r]})}}};
-  // 球面上的点和画面上的点互换：u 是滑动量
-  const eye=(c,u)=>{const[S,cy]=grow(c,u),q=NEAR*sm(0,320,u);return{S,cy,q,qm:sqrt(1-q*q),cp:cos(ROLL*u),sp:sin(ROLL*u)}};
-  const lift=({S,cy,q,qm,cp,sp},x,y)=>{let a=(x-CX)/(S*R),b=(cy-y)/(S*R),k=a*a+b*b;if(k>.9998){const f=sqrt(.9998/k);a*=f;b*=f;k=.9998}const A=k*q*q+qm*qm,Z=(k*q+sqrt(max(0,k*k*q*q-A*(k-qm*qm))))/A,m=(1-q*Z)/qm,Y=b*m;return[a*m,Y*cp-Z*sp,Z*cp+Y*sp]};
-  const lay2=({S,cy,q,qm,cp,sp},[X,Y,Z])=>{const m=S*R*qm/(1-q*(Z*cp-Y*sp));return[CX+X*m,cy-(Y*cp+Z*sp)*m]};
-  // 一群点从 A 走到 B，找一个最贴的平移加变形，回 matrix() 的六个数
-  function fit6(A,B,w){const m=[0,0,0,0,0];A.forEach((a,i)=>{const k=w[i];m[0]+=a[0]*k;m[1]+=a[1]*k;m[2]+=B[i][0]*k;m[3]+=B[i][1]*k;m[4]+=k});for(let i=0;i<4;i++)m[i]/=m[4];let xx=1e-6,xy=0,yy=1e-6,ux=0,uy=0,vx=0,vy=0;
-    A.forEach((a,i)=>{const k=w[i],x=a[0]-m[0],y=a[1]-m[1],u=(B[i][0]-m[2])*k,v=(B[i][1]-m[3])*k;xx+=k*x*x;xy+=k*x*y;yy+=k*y*y;ux+=u*x;uy+=u*y;vx+=v*x;vy+=v*y});
-    const d=xx*yy-xy*xy,a=(ux*yy-uy*xy)/d,c=(uy*xx-ux*xy)/d,b=(vx*yy-vy*xy)/d,e=(vy*xx-vx*xy)/d;return[a,b,c,e,m[2]-a*m[0]-c*m[1],m[3]-b*m[0]-e*m[1]]}
-  // 差得多的点加重再算，让最大的偏差最小，不然零星几笔（红爪痕）会被密的地方带偏
-  function even(A,B){let w=A.map(()=>1/A.length);for(let n=0;n<14;n++){const[a,b,c,d,e,f]=fit6(A,B,w);let t=0;w=w.map((k,i)=>{const[x,y]=A[i];k*=1e-3+Math.hypot(a*x+c*y+e-B[i][0],b*x+d*y+f-B[i][1]);t+=k;return k});w=w.map(k=>k/t)}return w}
   // 动画的节点越少，滑动时系统核算得越快。V 是每个节点上的一组数（都折成像素），直线连过去差不到 tol 的节点去掉，回剩下的序号
   function thin(us,V,tol=.25){const keep=new Set([0,us.length-1]),go=(a,b)=>{let m=0,at=0;for(let i=a+1;i<b;i++){const k=(us[i]-us[a])/(us[b]-us[a]||1);let d=0;V[i].forEach((v,j)=>d=max(d,abs(v-mix(V[a][j],V[b][j],k))));if(d>m){m=d;at=i}}if(m>(tol.call?tol(us[at]):tol)){keep.add(at);go(a,at);go(at,b)}};go(0,us.length-1);return[...keep].sort((x,y)=>x-y)}
-  let kept=null;   // 上一次烤好的，月相、大小、颜色都没变就直接用
+  // 把整个球分小份做完，每份不到 7 毫秒，不挡手指；手指在动、页面在滚的时候先停手
+  let busy=null;const pump=f=>{if(!memo.job)return f();if(busy)return busy.push(f);busy=[f];let hot=-1e9;const EV=['scroll','pointerdown','pointermove','pointerup'],nudge=()=>{hot=performance.now()},op={capture:true,passive:true};EV.forEach(e=>addEventListener(e,nudge,op));
+    const step=()=>{const t=performance.now();if(t-hot<600)return setTimeout(step,150);try{while(performance.now()-t<7)if(memo.job.next().done){memo.job=null;EV.forEach(e=>removeEventListener(e,nudge,op));const q=busy;busy=null;return q.forEach(f=>f())}}catch(e){memo.job=null;busy=null;EV.forEach(e=>removeEventListener(e,nudge,op));console.error(e);return}setTimeout(step,4)};step()};
   // 文章名：试遍所有断行，挑字最大的那种。每个字母单独一个格子（字距按字体自己的紧排补回来），量好位置后画到画布上
   const face=(q,z)=>`${q.fontStyle} ${q.fontWeight} ${z} ${q.fontFamily}`;
   function title(h,text,W,H){
@@ -525,7 +590,7 @@ HERO.e=(()=>{
   return{name:'月面',clay,
     html:c=>`<canvas class="ground" role="img" aria-label="${c.N} 句读了 ${c.done?c.N:c.i} 句"></canvas><h1 lang="en">${c.t}</h1>`,
     after(root,c){
-      const cv=root.querySelector('.ground'),g=glPen()||flatPen(),mc=g.cv;mc.className='orbm';mc.setAttribute('aria-hidden','true');root.append(mc);
+      const cv=root.querySelector('.ground'),g=glPen()||flatPen(),mc=g.cv;lv=document.createElement('div');lv.className='orbm';lv.setAttribute('aria-hidden','true');lv.append(mc);root.append(lv);
       const sys=!c.still&&!!window.ScrollTimeline;   // 系统能不能跟着滚动进度放动画；不能就每帧现画
       const g0=cv.getContext('2d'),pg=root.parentNode,mq=matchMedia('(prefers-color-scheme:dark)');
       const h1=root.querySelector('h1'),name=c.t,tc=document.createElement('canvas'),gt=tc.getContext('2d');tc.className='type';tc.setAttribute('aria-hidden','true');cv.after(tc);let LT=[],fnt='',col='',tk='';
@@ -534,67 +599,60 @@ HERO.e=(()=>{
         fnt=face(q,m.fs+'px');col=q.color;LT=[...h1.querySelectorAll('.ln')].flatMap((l,i)=>[...l.querySelectorAll('b')].map(b=>{const e=b.getBoundingClientRect();return{t:b.textContent,x:e.left-o.left,y:e.top-o.top+m.base*m.fs}}));tk='';bend();soon()};
       const bend=()=>{if(!LT.length||!W)return;const k=[W,H,D].join();if(k==tk)return;tk=k;
         gt.setTransform(1,0,0,1,0,0);gt.clearRect(0,0,tc.width,tc.height);gt.setTransform(D,0,0,D,0,0);gt.font=fnt;gt.fillStyle=col;for(const q of LT)gt.fillText(q.t,q.x,q.y)};
-      // 烤好以后，滑动时脚本什么都不画。月球的底、刀痕各自的位置都写成挂在滚动进度上的关键帧，由系统在同一个时刻一起摆
-      let B=null,on=false,mx=0,calm=0,sn=0,job=0,AN=[];
-      const keyOf=()=>[k,W,H,ty,D,ink,c.lt,c.fy,c.i,c.N,c.done,name,c.ay].join('|'),span=(a,b,n)=>Array.from({length:n+1},(_,i)=>mix(a,b,i/n));
+      // 往下滑时谁来动：月球的底、外沿的刀痕各是一张图，位置写成挂在滚动进度上的关键帧，由系统摆。
+      // 月面是显卡现画的球，放在 .orbm 里：放大也由系统跟着滚动放，脚本只补上滚过的角度，所以边和底永远对得上
+      let B=null,on=false,mx=0,calm=0,sn=0,AN=[];const ML=44;
+      const keyOf=()=>[k,W,H,ty,D,ink,c.lt,c.fy,c.i,c.N,c.done,c.ay].join('|'),span=(a,b,n)=>Array.from({length:n+1},(_,i)=>mix(a,b,i/n));
       const sheet=(x0,y0,w,h,rs,cls)=>{const e=document.createElement('canvas');e.width=Math.ceil(w*rs);e.height=Math.ceil(h*rs);e.className=cls;e.style.cssText=`left:${x0}px;top:${y0}px;width:${w}px;height:${h}px`;return e};
-      const bake=async()=>{const id=++job,key=keyOf(),z=W/VW,y0=ty-TOP*z,X=CX*z,L=[],el=document.createElement('div'),wait=()=>new Promise(r=>setTimeout(r,16));el.className='bk';el.setAttribute('aria-hidden','true');
-        const add=(e,us,f,g,tol=.5)=>{const F=us.map(f);L.push([e,(g?thin(us,us.map(g),tol):us.map((_,i)=>i)).map(i=>[us[i],F[i]])])},put=(e,us,f,o,g,tol)=>{e.style.transformOrigin=typeof o=='string'?o:`${o[0]-e.x0}px ${o[1]-e.y0}px`;add(e,us,f,g,tol);return e},shot=u=>{const q=recPen(),cc={...c,t:u};paint(g0,q,D,W,H,ty,ink,k,0,1,cc);return[q.G,cc]};
-        // 只留有笔画的那一块；top 以上已经滑出屏幕，不画
-        const ribs=(G,rs,top=0,mg=50)=>{let x0=1e9,y1=1e9,x2=-1e9,y3=-1e9;for(const{runs}of G)for(const r of runs)for(const v of r)for(const i of[0,2]){const x=v[i]*z,y=y0+v[i+1]*z;x0=min(x0,x);x2=max(x2,x);y1=min(y1,y);y3=max(y3,y)}
-          x0=max(-mg,x0-2);x2=min(W+mg,x2+2);y1=max(top,y1-2);y3=min(H,y3+2);const e=sheet(x0,y1,max(1,x2-x0),max(1,y3-y1),rs,'cut'),x=e.getContext('2d');e.x0=x0;e.y0=y1;x.setTransform(rs*z,0,0,rs*z,-x0*rs,(y0-y1)*rs);for(const{c,runs}of G){x.fillStyle=c;x.beginPath();for(const r of runs){r.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));for(let i=r.length-1;i>=0;i--)x.lineTo(r[i][2],r[i][3])}x.fill()}return e};
+      const bake=()=>{const z=W/VW,y0=ty-TOP*z,X=CX*z,L=[],el=document.createElement('div');el.className='bk';el.setAttribute('aria-hidden','true');
+        const add=(e,us,f,g,tol=.5)=>{const F=us.map(f);L.push([e,(g?thin(us,us.map(g),tol):us.map((_,i)=>i)).map(i=>[us[i],F[i]])])},put=(e,us,f,o,g,tol)=>{e.style.transformOrigin=typeof o=='string'?o:`${o[0]-e.x0}px ${o[1]-e.y0}px`;add(e,us,f,g,tol);return e},shot=u=>{const q=recPen(),cc={...c,t:u,part:1,mx:0};paint(g0,q,D,W,H,ty,ink,k,0,1,cc);return[q.G,cc]};
+        // 只留有笔画的那一块
+        const ribs=(G,rs,mg=50)=>{let x0=1e9,y1=1e9,x2=-1e9,y3=-1e9;for(const{runs}of G)for(const r of runs)for(const v of r)for(const i of[0,2]){const x=v[i]*z,y=y0+v[i+1]*z;x0=min(x0,x);x2=max(x2,x);y1=min(y1,y);y3=max(y3,y)}
+          x0=max(-mg,x0-2);x2=min(W+mg,x2+2);y1=max(0,y1-2);y3=min(H,y3+2);const e=sheet(x0,y1,max(1,x2-x0),max(1,y3-y1),rs,'cut'),x=e.getContext('2d');e.x0=x0;e.y0=y1;x.setTransform(rs*z,0,0,rs*z,-x0*rs,(y0-y1)*rs);for(const{c,runs}of G){x.fillStyle=c;x.beginPath();for(const r of runs){r.forEach((v,i)=>i?x.lineTo(v[0],v[1]):x.moveTo(v[0],v[1]));for(let i=r.length-1;i>=0;i--)x.lineTo(r[i][2],r[i][3])}x.fill()}return e};
         const V=span(0,340,48),O=[X,ty+(c.fy-TOP)*z],big=u=>({transform:`scale(${grow(c,u)[0].toFixed(5)})`}),bn=u=>grow(c,u)[0]*W*.7;
         const[G0,c0]=shot(0),sky0=G0.filter(q=>q.ph==0),rimG=sky0.pop(),now=c0.now,hold=(G,us)=>{const r0=R+hug(now,grow(c,us)[0],us);return put(ribs(G,D*1.3),V,u=>{const[S,cy]=grow(c,u);return{transform:`translateY(${((cy-CY)*z).toFixed(2)}px) scale(${(S*(R+hug(now,S,u))/r0).toFixed(5)})`,opacity:(us?sm(10,70,u):1-sm(50,110,u)).toFixed(3)}},[X,y0+CY*z],u=>{const[S,cy]=grow(c,u);return[(cy-CY)*z,S*(R+hug(now,S,u))/r0*R*z,(us?sm(10,70,u):1-sm(50,110,u))*5]})};
         const[G1]=shot(120);el.append(put(ribs(sky0.filter((_,i)=>i!=now),D),V,u=>({...big(u),opacity:(1-sm(0,70,u)).toFixed(3)}),O,u=>[bn(u),(1-sm(0,70,u))*5]),hold([sky0[now]].filter(Boolean),0),hold(G1.filter(q=>q.ph==0).slice(0,-1),120));
-        el.append(put(ribs([rimG],D*1.4),V,big,O,u=>[bn(u)]));
-        // 刀痕：隔一小段烤一整张，只管自己前后那十来个像素。这么短的一段里球转不到一度，整张微微变形就跟得上真的球面；换张只占一小段：新的先盖上来，旧的再退掉
-        // 每张图各挂一段动画太费，所以排成胶片：同一条上的图隔 1000 像素摆开，哪张该出来就把整条拉到哪张。相邻两档分在单双两条上，才能交替
-        const FM=[];
-        const ST=[0,14,30,46,62,80,98,116,135,155,176,198,222,248,278,312];
-        for(let j=0;j<ST.length;j++){await wait();if(id!=job||gone)return;const u0=ST[j],G=(j?shot(u0)[0]:G0).filter(q=>q.ph==1),e0=eye(c,u0),a=j?(ST[j-1]+u0)/2:-9,b=j<ST.length-1?(ST[j+1]+u0)/2:999,da=j?(u0-ST[j-1])*.14:0,db=b<999?(ST[j+1]-u0)*.14:0;
-          const lo=max(0,a-da),hi=min(340,b+db),us=[...new Set([lo,max(0,a),...span(lo,hi,max(2,Math.ceil((hi-lo)/6))),min(340,b),hi])].sort((x,y)=>x-y);
-          const to=(Q,u)=>{const e=eye(c,u);return Q.map(v=>{const[x,y]=lay2(e,v);return[x*z,y0+y*z]})},end=abs(hi-u0)>abs(u0-lo)?hi:lo;
-          // 每一笔取几个点，记下它离眼睛多远。一张图变形跟不上的（最多差 1.1 像素）就按远近或左右分成两张，最多四张
-          const N=[];G.forEach((q,o)=>q.runs.forEach(r=>{const A=[],Q=[];let t=0;for(let i=0;i<r.length;i+=6){const[x,y]=r[i],X=x*z,Y=y0+y*z;if(X>-20&&X<W+20&&Y>u0-20&&Y<H){const P=lift(e0,x,y);A.push([X,Y]);Q.push(P);t+=P[2]*e0.cp-P[1]*e0.sp}}if(A.length)N.push({r,o,A,B:to(Q,end),Q,k:[t/A.length,A.reduce((s,p)=>s+p[0],0)/A.length]})}));
-          const off=M=>{const A=M.flatMap(n=>n.A),B=M.flatMap(n=>n.B),st=max(1,floor(A.length/90)),f=(_,i)=>i%st==0,A1=A.filter(f),B1=B.filter(f),m=fit6(A1,B1,even(A1,B1));return max(...A.map(([x,y],i)=>Math.hypot(m[0]*x+m[2]*y+m[4]-B[i][0],m[1]*x+m[3]*y+m[5]-B[i][1])))};
-          const P=N.length?[{M:N,e:off(N)}]:[];while(P.length&&P.length<4){P.sort((a,b)=>b.e-a.e);const w=P[0];if(w.e<1.1||w.M.length<2)break;let best=null;for(const d of[0,1]){const M=[...w.M].sort((a,b)=>a.k[d]-b.k[d]);for(const f of[.15,.3,.5,.7,.85]){const n=max(1,min(M.length-1,Math.round(M.length*f))),X=M.slice(0,n),Y=M.slice(n),ex=off(X),ey=off(Y);if(!best||max(ex,ey)<best.m)best={m:max(ex,ey),X:{M:X,e:ex},Y:{M:Y,e:ey}}}}if(best.m>w.e*.9)break;P.splice(0,1,best.X,best.Y)}
-          P.forEach(({M},g)=>{const A=M.flatMap(n=>n.A),Q=M.flatMap(n=>n.Q);if(A.length<3)return;const fm=FM[g*2+j%2]??={e:document.createElement('div'),K:[]},off=1000*(j>>1),wt=even(A,to(Q,end)),has=new Set(M.map(n=>n.r));
-            const e=ribs(G.map(q=>({c:q.c,runs:q.runs.filter(r=>has.has(r))})).filter(q=>q.runs.length),D*1.05,max(0,u0-40),14);e.style.left=e.x0+off+'px';fm.e.append(e);
-            const at=us.map(u=>fit6(A,to(Q,u),wt)),op=u=>u<a?(u-a+da)/da:u>b?(b+db-u)/db:1,ex=[[e.x0,e.y0],[e.x0+parseFloat(e.style.width),e.y0],[e.x0,e.y0+parseFloat(e.style.height)]];
-            for(const n of thin(us,us.map((u,n)=>[...ex.flatMap(([x,y])=>{const m=at[n];return[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]]}),op(u)*8]),.4))fm.K.push([us[n],{transform:`matrix(${at[n].map(v=>+v.toFixed(6)).join()}) translateX(${-off}px)`,opacity:+op(us[n]).toFixed(3)}])})}
-        for(const f of FM)if(f){f.e.className='film';el.append(f.e);L.push([f.e,f.K])}
-        const y1=ty+(c.fy-TOP)*z,sh=document.createElement('div');sh.className='sd';sh.style.cssText=`top:${y1-56}px;height:${H-y1+56}px;background:linear-gradient(#0000,${c.lt?ink[2]:ink[0]} 42px)`;add(sh,V,u=>({opacity:sm(10,50,u).toFixed(3)}),u=>[sm(10,50,u)*5]);el.append(sh);
-        kept=B={key,el,L};enter()};
+        el.append(put(ribs([rimG],D*1.4),V,big,O,u=>[bn(u)]));lv.style.transformOrigin=`${O[0]}px ${O[1]}px`;mc.style.transformOrigin=`${O[0]+ML}px ${O[1]}px`;add(lv,V,big,u=>[bn(u)]);
+        const y1=ty+(c.fy-TOP)*z,sh=document.createElement('div');sh.className='bk sd';sh.style.cssText=`top:${y1-56}px;height:${H-y1+56}px;background:linear-gradient(#0000,${c.lt?ink[2]:ink[0]} 42px)`;add(sh,V,u=>({opacity:sm(10,50,u).toFixed(3)}),u=>[sm(10,50,u)*5]);
+        B={key:keyOf(),el,sh,L};enter()};
       const tie=()=>{AN.forEach(a=>a.cancel());mx=pg.scrollHeight-pg.clientHeight;const tl=new ScrollTimeline({source:pg,axis:'y'});AN=B.L.map(([e,K])=>{const F=[];for(const[u,k]of K)if(u<=mx)F.push({offset:u/mx,...k});if(F[0].offset)F.unshift({...F[0],offset:0});if(F[F.length-1].offset<1)F.push({...F[F.length-1],offset:1});return e.animate(F,{timeline:tl,fill:'both',easing:'linear'})})};
-      const enter=()=>{if(!sys||on||gone||!B||ms||held||spin||B.key!=keyOf()||pg.scrollHeight-pg.clientHeight<340)return;on=true;root.append(B.el);tie();mc.style.visibility='hidden'};
-      const leave=q=>{if(!on)return;on=false;AN.forEach(a=>a.cancel());AN=[];B.el.remove();mc.style.visibility='';if(q)return;c.t=cl(pg.scrollTop,0,ty+(c.fy-TOP)*W/VW+20);draw()};
-      const soon=()=>{if(!sys)return;clearTimeout(sn);if(kept&&!ms&&W&&LT.length&&kept.key==keyOf()){B=kept;return enter()}sn=setTimeout(()=>{if(gone||!W||!LT.length)return;if(ms||held||spin||on&&B?.key==keyOf()||!memo?.all)return on||setTimeout(soon,400);bake()},300)};
-      const to=c.k,first=c.was<0;let k=c.still?to:first?-1.2:c.was,pen=c.still||!first&&c.was==to?1:0,spin=0,raf=0,gone=false,ink,W=0,H=0,D=1,ty=TOP;
-      const draw=()=>{if(W&&!gone&&!on){paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);bend()}};
+      // 月面现画的那一张是按滑到 c.t 时的大小画的，系统会再按当时的滚动放大一次，所以先除掉
+      const draw=()=>{if(!W||gone)return;c.part=on?2:0;c.mx=ML;paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);mc.style.transform=on?`scale(${(1/grow(c,c.t||0)[0]).toFixed(6)})`:'';bend()};
+      const enter=()=>{if(!sys||on||gone||!B||ms||B.key!=keyOf()||pg.scrollHeight-pg.clientHeight<340)return;on=true;root.insertBefore(B.el,lv);root.append(B.sh);tie();draw()};
+      const leave=q=>{if(!on)return;on=false;AN.forEach(a=>a.cancel());AN=[];B.el.remove();B.sh.remove();if(q)return;c.t=cl(pg.scrollTop,0,far());draw()};
+      const far=()=>ty+(c.fy-TOP)*W/VW+20,soon=()=>{if(!sys)return;clearTimeout(sn);sn=setTimeout(()=>{if(gone||!W||!LT.length||on&&B?.key==keyOf())return;if(ms)return soon();bake()},60)};
+      const to=c.k,first=c.was<0;let k=c.still?to:first?-1.2:c.was,pen=c.still||!first&&c.was==to?1:0,spin=0,raf=0,wake=0,moved=-1e9,gone=false,ink,W=0,H=0,D=1,ty=TOP;
       // 往下滑：天和文章名钉在原地，月球朝脸上滚过来，把它们盖住，满屏就成了月面，下面的内容本来就写在上面。
       // 句子上沿那条线不动，球从那里往上滚、往上鼓，刀痕到不了字上
-      const slow=matchMedia('(prefers-reduced-motion:reduce)'),swell=()=>{const t=slow.matches?0:cl(pg.scrollTop,0,ty+(c.fy-TOP)*W/VW+20);if(t!=c.t){c.t=t;if(on){clearTimeout(calm);calm=setTimeout(()=>{if(on&&pg.scrollHeight-pg.clientHeight!=mx)tie()},200)}else go()}};
-      const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||gone)return;leave();B=null;D=min(3,max(2,devicePixelRatio||1));W=w;H=h;const a=Math.round(w*D),b=Math.round(h*D);if(cv.width!=a||cv.height!=b){cv.width=mc.width=tc.width=a;cv.height=mc.height=tc.height=b;c.gk=0;tk=''}
+      const slow=matchMedia('(prefers-reduced-motion:reduce)'),swell=()=>{const t=slow.matches?0:cl(pg.scrollTop,0,far());moved=performance.now();clearTimeout(wake);wake=setTimeout(()=>go(),950);if(t!=c.t){c.t=t;if(on){clearTimeout(calm);calm=setTimeout(()=>{if(on&&pg.scrollHeight-pg.clientHeight!=mx)tie()},200)}go()}};
+      const fit=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||gone)return;leave();B=null;D=min(3,max(2,devicePixelRatio||1));W=w;H=h;const a=Math.round(w*D),b=Math.round(h*D);if(cv.width!=a||cv.height!=b){cv.width=tc.width=a;cv.height=mc.height=tc.height=b;mc.width=Math.round((w+ML+20)*D);mc.style.cssText=`left:${-ML}px;width:${w+ML+20}px;height:${h}px`;c.gk=0;tk=''}
         const q=getComputedStyle(cv);ink=[q.color,q.outlineColor,q.textDecorationColor,q.caretColor,q.borderTopColor];ty=(parseFloat(q.getPropertyValue('--ay'))||TOP)+(parseFloat(q.scrollMarginTop)||0);c.ay=parseFloat(q.getPropertyValue('--ay'))||TOP;c.lt=getComputedStyle(root.parentNode).backgroundColor==ink[2];c.fy=TOP+((parseFloat(q.getPropertyValue('--tx'))||284)-(parseFloat(q.getPropertyValue('--ay'))||TOP)+20)*VW/W;   // 句子从 --tx 开始，光在它上面收住
         c.t=slow.matches?0:cl(pg.scrollTop,0,ty+(c.fy-TOP)*W/VW+20);draw()};
       // 光和转角共用一个循环，都停稳了就不再画
-      let t0=0,ms=0,from=k,held=false,want=0,v=0,last=0;
-      const tick=n=>{raf=0;if(gone||!cv.isConnected)return;let more=false;const dt=min(.032,(n-(last||n))/1000);last=n;
+      // 球：手指横着拨就跟着转，松手靠惯性接着转、慢慢停；没人碰的时候很慢地自转，读者上下滑、月球看不见时停住。明暗只看 k，不看转到哪
+      const TAU=1.05,IDLE=.032;let t0=0,ms=0,from=k,held=false,grab=false,v=0,last=0,odd=0,trail=[];
+      const able=()=>g.gl&&!!memo?.ball&&!c.still,drift=()=>able()&&!slow.matches&&!document.hidden&&!held&&c.t<far()-60&&performance.now()-moved>900;
+      const tick=n=>{raf=0;if(gone||!cv.isConnected)return;let more=false;const dt=min(.05,(n-(last||n))/1000);last=n;
         if(ms){const x=cl((n-t0)/ms),e=1-pow(1-x,3);k=mix(from,to,e);if(pen<1)pen=e;if(x<1)more=true;else ms=0}
-        if(held||spin||v){v+=((want-spin)*(held?420:120)-v*(held?40:15))*dt;spin+=v*dt;if(!held&&abs(spin)<.0004&&abs(v)<.004)spin=v=0;else more=more||!held||abs(want-spin)>.0003}
-        if(on)return;if(W)paint(g0,g,D,W,H,ty,ink,k,spin,pen,c);
-        bend();
-        if(more)go();else enter()},go=()=>{if(!raf&&!gone)raf=requestAnimationFrame(tick)};
+        if(able()&&!held){const w=drift()?IDLE:0,f=Math.exp(-dt/TAU),v1=w+(v-w)*f;spin+=w*dt+(v-w)*TAU*(1-f);v=v1;if(!w&&abs(v)<.006)v=0;if(v||w)more=true;if(abs(spin)>PI)spin-=2*PI*Math.sign(spin);turn=spin}
+        // 只有自转时动得很慢，隔一帧画一次就够
+        const idle=!ms&&!held&&abs(v)<=IDLE*1.5&&n-moved>200;odd^=1;if(!idle||odd||!more)draw();
+        if(more)go();else last=0;if(!ms&&!on&&!sn)soon();sn=ms||on?0:sn},go=()=>{if(!raf&&!gone)raf=requestAnimationFrame(tick)};
       fit();const type=()=>{poster();document.fonts?.load(face(getComputedStyle(h1),'100px')).then(poster,()=>{})};type();
-      const idle=setTimeout(()=>{build(true);soon()},c.still?0:1800);   // 滚上来的地面等入场动画放完再刻
+      soon();const idle=setTimeout(()=>{build(true);pump(()=>{if(gone)return;if(able())spin=turn;draw();go()})},c.still?0:memo?.ball?0:1500);   // 滚上来的地面等入场动画放完再刻
       // 第一次打开：光从弧线边缘漫开；读完回来：等换页的黑点退完，光再往里走一段
       if(!c.still&&(first||c.was!=to)){const wait=first?120:560;ms=first?900:1100;t0=performance.now()+wait;go()}
-      // 手指横着拖，月面跟着转一点（最多约 5 度），松手慢慢回来；竖着滑还是滚页面
-      let x0=0;const down=e=>{if(c.still||e.button)return;held=true;x0=e.clientX;want=0;last=0;root.setPointerCapture?.(e.pointerId)},mv=e=>{if(held){if(on){if(abs(e.clientX-x0)<7)return;leave()}const d=(e.clientX-x0)/W;want=.17*d*2/(1+abs(d)*2);go()}},end=()=>{if(held){held=false;want=0;last=0;if(!on)go()}};
+      // 手指横着拨到 7 像素、而且明显是横的才算转球；斜着往上滑还是滚页面。手指在哪条纬线上，那一点就跟着手指走
+      let x0=0,yy=0,lx=0;const down=e=>{if(c.still||e.button||!able())return;held=true;grab=false;x0=lx=e.clientX;yy=e.clientY;v=0;trail=[];root.setPointerCapture?.(e.pointerId)};
+      const mv=e=>{if(!held)return;const dx=e.clientX-x0;if(!grab){if(abs(dx)<7||abs(dx)<abs(e.clientY-yy)*1.3)return;grab=true;lx=x0+Math.sign(dx)*7}
+        const z=W/VW,[S,cy]=grow(c,c.t||0),y=(e.clientY-cv.getBoundingClientRect().top),Y=cl((ty+(cy-TOP)*z-(c.t||0)-y)/(R*S*z),-1,1),w=1/(max(.5,sqrt(1-Y*Y))*R*S*z);
+        spin+=(e.clientX-lx)*w;lx=e.clientX;turn=spin;trail.push([e.timeStamp,spin]);while(trail.length>2&&e.timeStamp-trail[0][0]>90)trail.shift();go()};
+      const end=e=>{if(!held)return;held=false;const a=trail[0],b=trail[trail.length-1];v=grab&&!slow.matches&&trail.length>1&&e.timeStamp-b[0]<70?cl((b[1]-a[1])/max(.012,(b[0]-a[0])/1000),-9,9):0;grab=false;last=0;go()};
+      const seen=()=>{last=0;go()};document.addEventListener('visibilitychange',seen);
       root.addEventListener('pointerdown',down);root.addEventListener('pointermove',mv);root.addEventListener('pointerup',end);root.addEventListener('pointercancel',end);
       g.lost=()=>go();pg.addEventListener('scroll',swell,{passive:true});
       const ro=new ResizeObserver(()=>{if(cv.clientWidth!=W||cv.clientHeight!=H){fit();poster()}}),redo=()=>{fit();type()},mo=new MutationObserver(redo);ro.observe(cv);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-look','data-tf']});mq.addEventListener('change',redo);
-      return()=>{leave(1);gone=true;clearTimeout(calm);clearTimeout(sn);clearTimeout(idle);pg.removeEventListener('scroll',swell);cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();mq.removeEventListener('change',redo);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',mv);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',end);cv.width=cv.height=tc.width=tc.height=0;mc.remove();g.lost=null;if(g.gl&&pool.length<2){mc.width=mc.height=1;pool.push(g)}}}}
+      return()=>{leave(1);gone=true;clearTimeout(calm);clearTimeout(wake);document.removeEventListener('visibilitychange',seen);mc.style.cssText='';clearTimeout(sn);clearTimeout(idle);pg.removeEventListener('scroll',swell);cancelAnimationFrame(raf);ro.disconnect();mo.disconnect();mq.removeEventListener('change',redo);root.removeEventListener('pointerdown',down);root.removeEventListener('pointermove',mv);root.removeEventListener('pointerup',end);root.removeEventListener('pointercancel',end);cv.width=cv.height=tc.width=tc.height=0;lv.remove();mc.remove();g.lost=null;if(g.gl&&pool.length<2){mc.width=mc.height=1;pool.push(g)}}}}
 })();
 
 })()</script>
@@ -934,7 +992,7 @@ function app(el,start){
     set:()=>{const row=(t,s,a,m='')=>`<button class="rw" data-a="${a}" data-v="${m}"><span>${t}${s?`<small>${s}</small>`:''}</span>${ic('go')}</button>`,seg=(k,o)=>`<div class="seg">${o.map(([v,n])=>`<button data-set="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${n}</button>`).join('')}</div>`;
       return `<div class="scr"><div class="pg"><h1>设置</h1><div class="paper try"><p lang="en">I am filled with wonder.</p><p>我满心惊奇。</p></div>
       <div class="grp"><div class="opt">字号${seg('size',[[0,'小'],[1,'标准'],[2,'大'],[3,'特大']])}</div><div class="opt ${OP.en?'open':''}">${fh('en','英文字体',S.en,S.en)}<div class="fonts">${EN.map(([f])=>`<button data-set="en" data-v="${f}" aria-pressed="${S.en==f}" style="font-family:'${f}',serif">${f}</button>`).join('')}</div></div><div class="opt ${OP.tf?'open':''}">${fh('tf','首页标题字',TF[S.tf][1],TF[S.tf][0])}<div class="fonts">${TF.map(([n,f,s],i)=>`<button data-set="tf" data-v="${i}" aria-pressed="${S.tf==i}" aria-label="${n}" style="font:${s} 24px/1.2 '${f}',serif">The Moon</button>`).join('')}</div></div><div class="opt ${OP.zh?'open':''}">${fh('zh','中文字体',ZH.find(z=>z[0]==S.zh)?.[1]||S.zh,S.zh)}<div class="fonts">${ZH.map(([n,f])=>`<button data-set="zh" data-v="${n}" aria-pressed="${S.zh==n}" style="font-family:'${f}',serif">${n}</button>`).join('')}</div></div><div class="opt">外观${seg('theme',[['auto','跟随系统'],['light','浅色'],['dark','深色']])}</div></div>
-      <h2>样稿工具</h2><div class="grp">${row('测流畅度','样稿 v61，约 30 秒，测完截图发给 cc','fps')}</div><h2>阅读</h2><div class="grp"><button class="rw" role="switch" aria-checked="${S.btns}" data-a="sw" data-k="btns"><span>显示判定按钮<small>关掉后用左右滑来判断</small></span><i class="sw"></i></button><button class="rw" role="switch" aria-checked="${S.more}" data-a="sw" data-k="more"><span>显示讲解按钮<small>关掉后右滑看译文和搭配，左滑下一句</small></span><i class="sw"></i></button><button class="rw" role="switch" aria-checked="${S.snd}" data-a="sw" data-k="snd"><span>音效<small>判定和读完时的轻响</small></span><i class="sw"></i></button><div class="opt">滑动动效${seg('fx',FX)}<div class="fxd f-${S.fx}" aria-hidden="true"><div class="m"><i></i><i></i><i></i><i></i><i></i><i></i><s></s></div></div></div>${row('手势教程','','demo')}</div>
+      <h2>样稿工具</h2><div class="grp">${row('测流畅度','样稿 v62，约 30 秒，测完截图发给 cc','fps')}</div><h2>阅读</h2><div class="grp"><button class="rw" role="switch" aria-checked="${S.btns}" data-a="sw" data-k="btns"><span>显示判定按钮<small>关掉后用左右滑来判断</small></span><i class="sw"></i></button><button class="rw" role="switch" aria-checked="${S.more}" data-a="sw" data-k="more"><span>显示讲解按钮<small>关掉后右滑看译文和搭配，左滑下一句</small></span><i class="sw"></i></button><button class="rw" role="switch" aria-checked="${S.snd}" data-a="sw" data-k="snd"><span>音效<small>判定和读完时的轻响</small></span><i class="sw"></i></button><div class="opt">滑动动效${seg('fx',FX)}<div class="fxd f-${S.fx}" aria-hidden="true"><div class="m"><i></i><i></i><i></i><i></i><i></i><i></i><s></s></div></div></div>${row('手势教程','','demo')}</div>
       <h2>模型</h2><div class="grp">${S.web?row('接入模型','从主屏幕打开后才能接入','needhome'):row(S.model||'接入模型',S.model?'已接入，Key 只存在这台设备':'用你自己的 API Key','go','model')}${row('接入教程','','go','guide')}</div>
       <h2>数据</h2><div class="grp">${row('导出生词本','md、csv 或 pdf','exp','w')}${row('导出语料库','md、csv 或 pdf','exp','p')}${S.web?'':row('已生成的文章','查看和清理讲解','go','cache')+row('一次生成多篇','提前准备好，没网也能读','batch')}${row('换设备迁移','导出或导入备份文件，不含 Key','go','move')}</div>
       <h2>关于</h2><div class="grp">${row('词典和例句来源','ECDICT、Open English WordNet、Tatoeba','lic')}${row('用户协议','','terms')}${row('隐私说明','Key 存在哪，我们统计什么','go','priv')}</div></div>${tabs()}</div>`},
@@ -1365,7 +1423,7 @@ window.FPS=async()=>{
     await run('什么都不动',()=>W(700));await tap('[data-k=home]',1600);await tap('[data-k=home]',900);home().scrollTop=0;await W(500);
     await run('首页滑动',roll);
     off.textContent='*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';await run('　关掉玻璃',roll);off.textContent='';
-    off.textContent='.tabs{display:none!important}';await run('　不要底部栏',roll);off.textContent='.bk,.orbm,.type{display:none!important}';await run('　不要月球和标题',roll);off.textContent='.film{display:none!important}';await run('　只去掉刀痕',roll);off.textContent='';
+    off.textContent='.tabs{display:none!important}';await run('　不要底部栏',roll);off.textContent='.bk,.orbm,.type{display:none!important}';await run('　不要月球和标题',roll);off.textContent='.orbm{display:none!important}';await run('　只去掉月面',roll);off.textContent='';
     const sky=q('.sky.h-e');if(sky){sky.setPointerCapture=()=>{};await run('拖月球',()=>drag(sky,120,320,170,900))}
     await W(700);await run('切页',async()=>{await tap('[data-k=learn]',900);await tap('[data-k=home]',900)});
     await W(700);await run('进入文章',()=>tap('.scr:not(.pg-out) .deck',900));await W(500);
